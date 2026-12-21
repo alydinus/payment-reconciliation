@@ -232,7 +232,7 @@ class OperatorContractTest {
     }
 
     /** NFR-3: temporary failures are retried at most three times and a rejection never is. */
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "NFR-3 {0}")
     @CsvSource({
             "temporary failure is retried until delivered, 503 503 204, delivered, 3",
             "persistent failure stops after three retries, 503 503 503 503 204, exhausted, 4",

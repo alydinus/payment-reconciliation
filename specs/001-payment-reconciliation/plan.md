@@ -4,9 +4,22 @@
 
 ## Architecture and decisions
 
-Build one Go module with two processes, a shop and a mock operator. Run both and PostgreSQL with Docker Compose. Use the Go HTTP server, pgx, SQL migrations and embedded HTML with small JavaScript handlers. The shop serves its own page and runs a background reconciliation loop. A separate operator stays available when the shop stops. Give each process a separate database and credentials on the same PostgreSQL instance. Exchange data only over HTTP.
+Build two Spring Boot services, a shop and a mock operator, from one Maven project. Run both and PostgreSQL with Docker Compose. Write the pages in React and TypeScript, build them with Vite and package each into the jar of the service that serves it. The shop also runs a background reconciliation loop. A separate operator stays available when the shop stops. Give each process a separate database and credentials on the same PostgreSQL instance. Exchange data only over HTTP.
 
-This keeps the restart scenario realistic within the 8–16 hour budget. A standalone browser UI build, message broker and separate worker deployment add setup without improving this demo. Keep the money-changing path synchronous so a successful webhook response means the shopper can spend the credit. Prefer a locked wallet row over distributed locks. The trade-off is serial spending per shopper. Full operator scans trade throughput for reliable discovery of older status changes. Revisit incremental change feeds with overlap and periodic audits before scaling.
+This keeps the restart scenario realistic. A separate web server for the pages, a message broker and a separate worker deployment add setup without improving this demo. Keep the money-changing path synchronous so a successful webhook response means the shopper can spend the credit. Prefer a locked wallet row over distributed locks. The trade-off is serial spending per shopper. Full operator scans trade throughput for reliable discovery of older status changes. Revisit incremental change feeds with overlap and periodic audits before scaling.
+
+### Stack decisions
+
+| Choice | Reason |
+|---|---|
+| Java 25, Spring Boot 4.2 | The current long-term Java release and a supported Spring Boot line. Checked 2026-12-21. |
+| Maven modules `common`, `operator`, `shop` and `acceptance` | The services stay separate deployables. `common` holds only what both need. `acceptance` runs the packaged jars as processes, so a kill is a real crash. |
+| `JdbcClient` and SQL with explicit transactions, no ORM | Lock order, `SKIP LOCKED`, conditional updates and transaction boundaries are the subject of this demo and must stay visible. |
+| `schema.sql` applied on startup, unchanged from the Go version | Databases of the Go version need no migration, and a rollback stays possible. A migration tool would add a baseline step for one unchanged schema. Introduce one with the first schema change. |
+| Virtual threads, separate connection pools | One thread per request or loop stays readable. The shop's pools are 20 for requests, 2 for registrations and 1 for the coordinator, so none can starve another. |
+| Own session check, no Spring Security | Three seeded demo identities with a fixed contract for cookies, origins and error codes. |
+| Request bodies read and parsed explicitly | Size limits, unknown fields and wrong types must be rejected with the documented error codes. Spring's defaults convert or ignore some of them. |
+| React without a state or UI library, Vite 6 | Two small pages. Vite 6 also runs on older Node.js 22 releases. |
 
 ## Interfaces and trust boundaries
 
@@ -81,10 +94,11 @@ Document prerequisites, setup, migrations, seed, demo credentials setup, normal 
 
 Preserve related sessions from planning onward. At handover provide a separate sanitized file export for each available session, with a manifest mapping files to roles, including failed approaches, prompts, replies, tool calls and results in order. Review for secrets and personal data before sharing. Record export gaps explicitly. Keep raw histories outside the repository.
 
-No production deployment is proposed. The operator, authentication, small dataset and single database host are demo assumptions. The proposed stack, thresholds and scope were approved on 2026-12-21.
+No production deployment is proposed. The operator, authentication, small dataset and single database host are demo assumptions. The original stack, thresholds and scope were approved on 2026-12-21. The user replaced the stack the same day.
 
 ## Change log
 
+- 2026-12-21 · Rewrite both services from Go to Java with Spring Boot and both pages to React with TypeScript, at the user's request. Requirements, endpoints, settings and schemas stay the same. The [handover](../../docs/HANDOVER.md#moving-from-the-go-version) maps every Go test to its replacement and lists the differences.
 - 2026-12-21 · Add sign-out, current top-up feedback, the missing amount on insufficient funds and focus that survives refreshes. Shorten displayed IDs while keeping the full value for hover and copying. The operator page reports the stored mode and preselects valid actions.
 - 2026-12-21 · Bound the run list. It gained 2,880 runs a day and the operator page fetched all of them every second. Older runs remain available by ID. Show tables as cards on narrow screens so the Pay button stays visible.
 - 2026-12-21 · Show rejected and contradictory notifications to the operator beside the runs. They were stored without a run ID, so no run displayed them as AC-14 requires.

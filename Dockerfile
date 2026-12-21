@@ -20,9 +20,9 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl shop,operator -am -Dmaven.
 FROM eclipse-temurin:25-jre-alpine AS shop
 COPY --from=build /src/shop/target/shop.jar /app/shop.jar
 USER 65532:65532
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=50", "-jar", "/app/shop.jar"]
+ENTRYPOINT ["java", "-Xmx256m", "-jar", "/app/shop.jar"]
 
 FROM eclipse-temurin:25-jre-alpine AS operator
 COPY --from=build /src/operator/target/operator.jar /app/operator.jar
 USER 65532:65532
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=50", "-jar", "/app/operator.jar"]
+ENTRYPOINT ["java", "-Xmx256m", "-jar", "/app/operator.jar"]

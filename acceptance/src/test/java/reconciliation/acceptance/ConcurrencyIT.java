@@ -9,12 +9,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import reconciliation.acceptance.Views.TopUp;
 
 /**
  * Java has no counterpart to Go's race detector. This mixes every kind of request instead, to give
  * a race the chance to show up as a wrong result.
  */
+@EnabledIfEnvironmentVariable(named = TestDatabase.VARIABLE, matches = ".+")
 class ConcurrencyIT {
 
     private static final int WORKERS = 24;

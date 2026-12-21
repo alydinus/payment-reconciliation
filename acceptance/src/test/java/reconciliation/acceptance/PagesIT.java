@@ -8,8 +8,10 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /** The packaged services must serve their pages. The browser tests cover what the pages do. */
+@EnabledIfEnvironmentVariable(named = TestDatabase.VARIABLE, matches = ".+")
 class PagesIT {
 
     private static final Pattern ASSET = Pattern.compile("(?:src|href)=\"(/[^\"]+)\"");

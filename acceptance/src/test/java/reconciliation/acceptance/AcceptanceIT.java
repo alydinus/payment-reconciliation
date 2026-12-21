@@ -536,8 +536,10 @@ class AcceptanceIT {
             assertEquals(List.of(tail.id()), run.recovered().stream().map(Entry::topUpId).toList());
             assertEquals(20, f.shopDatabase.count(unregistered));
             assertNotEquals(0, puts.get());
-            System.out.printf("scanned 500 records and recovered the last credit in %d ms with %d failing registrations started%n",
-                    elapsed / 1_000_000, puts.get());
+            int scan = f.shopDatabase.count(
+                    "SELECT (extract(epoch FROM finished_at-started_at)*1000)::int FROM runs WHERE id=?::uuid", run.id());
+            System.out.printf("scanned 500 records in %d ms, recovered the last credit %d ms after launch, %d failing registrations started%n",
+                    scan, elapsed / 1_000_000, puts.get());
             f.proxy.restore();
             Wait.until(Duration.ofSeconds(20), "queued registrations to retry", () -> f.shopDatabase.count(unregistered) == 0);
 

@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import reconciliation.acceptance.Views.Account;
 import reconciliation.acceptance.Views.Run;
 import reconciliation.acceptance.Views.TopUp;
@@ -21,6 +22,7 @@ import reconciliation.acceptance.Views.TopUp;
  * Starts the services on databases that the earlier Go version created. It was killed during a scan
  * and during a delivery, with one top-up that the operator had never heard of.
  */
+@EnabledIfEnvironmentVariable(named = TestDatabase.VARIABLE, matches = ".+")
 class UpgradeIT {
 
     private static final String LEDGER = "SELECT e::text FROM entries e ORDER BY created_at,id";
