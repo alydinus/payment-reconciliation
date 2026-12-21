@@ -1,2 +1,67 @@
-# payment-reconciliation
-Real-time payment reconciliation service: top-ups via webhooks, reconciliation with the payment operator, payments from internal balance
+# Payment reconciliation
+
+A shop wallet and mock payment operator demonstrate immediate credits, recovery of missed notifications and safe concurrent spending. See [handover](docs/HANDOVER.md) for diagnostics, verification and session exports.
+
+## Start
+
+Install Docker with Compose. From the repository root run
+
+```powershell
+./scripts/setup.ps1
+```
+
+On macOS or Linux use `sh scripts/setup.sh` with OpenSSL installed. Setup generates disposable local credentials in an ignored `.env` and builds the services. Use `docker compose ps` to check readiness. Keep credentials local. The generated values named SHOPPER_PASSWORD, OTHER_PASSWORD and ADMIN_PASSWORD correspond to the usernames shopper, other and admin. Retrieve them locally from the generated file without posting them in logs or chat.
+
+Open [Shop](http://localhost:8080) and [operator demo](http://localhost:8081/demo). PostgreSQL initializes separate shop and operator databases, and each service applies its schema and seeds on startup.
+
+## Demonstrate
+
+1. Sign in as shopper, add $100 and watch pending become confirmed. The ledger shows a notification credit.
+2. Sign in as admin on the operator page and select manual mode. Start another top-up in the shop. Select its reference on the operator page and apply confirmed with withheld delivery.
+3. In a separate private window or browser context, sign in as admin in the shop and start reconciliation. Inspect the recovered reference, amount and time. The 30-second scheduler may already have recovered it. Apply replay on the operator page and verify the balance stays unchanged.
+4. For the spending race, start with a fresh demo and exactly $100 available. The verification suite synchronizes requests against the two $80 orders and checks the result. A manual attempt with two shopper tabs may be sequential.
+5. Restore operator auto mode for normal demonstrations.
+
+## Verify
+
+Use Go 1.25 or newer for the service tests and Node.js 22 or newer for the browser suite. Docker must be running for the browser suite. The browser tests stop and restart their own shop container and leave the demo untouched.
+
+```sh
+go test ./...
+cd browser
+npm ci
+npx playwright install chromium
+npm run test:compose
+```
+
+The browser command creates and removes a separate Compose project. The real PostgreSQL integration suite requires RECON_TEST_DATABASE_URL and TEST_OPERATOR_DATABASE_URL pointing to isolated disposable test databases. Set them in the shell, then run `go test -count=1 -v ./...` from the root. Tests skip when their database URL is absent. For Go race instrumentation, install a supported C compiler and enable CGO, then run `go test -race -count=1 ./...`. See the handover for evidence and limitations.
+
+For a standalone PostgreSQL test fixture, run this PowerShell example from the project root in a fresh shell. It binds a random loopback port and uses separate temporary schemas in one disposable database. The timeout test deliberately holds a lock for 25 seconds.
+
+```powershell
+$env:POSTGRES_PASSWORD = [guid]::NewGuid().ToString("N")
+$container = docker run --rm -d -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine
+if ($LASTEXITCODE -ne 0) { throw "Could not start PostgreSQL" }
+try {
+    $port = (docker port $container 5432/tcp).Split(":")[-1]
+    foreach ($attempt in 1..30) {
+        docker exec $container pg_isready -q -h 127.0.0.1 -U postgres
+        if ($LASTEXITCODE -eq 0) { break }
+        Start-Sleep -Seconds 1
+    }
+    if ($LASTEXITCODE -ne 0) { throw "PostgreSQL did not become ready" }
+    $env:RECON_TEST_DATABASE_URL = "postgres://postgres:$env:POSTGRES_PASSWORD@127.0.0.1:$port/postgres?sslmode=disable"
+    $env:TEST_OPERATOR_DATABASE_URL = $env:RECON_TEST_DATABASE_URL
+    go test -count=1 -v ./...
+    if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
+} finally {
+    docker stop $container
+    Remove-Item Env:POSTGRES_PASSWORD, Env:RECON_TEST_DATABASE_URL, Env:TEST_OPERATOR_DATABASE_URL
+}
+```
+
+## Stop and reset
+
+`docker compose stop shop` leaves the operator running for interruption tests. Use `docker compose start shop` to restart it. `docker compose down` preserves data. For a fresh demo, `docker compose down --volumes` permanently deletes this Compose project's database volume. Check the project before running it, then rerun setup.
+
+The design and acceptance criteria are in [spec](specs/001-payment-reconciliation/spec.md) and [plan](specs/001-payment-reconciliation/plan.md).
