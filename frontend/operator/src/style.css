@@ -1,0 +1,4 @@
+body{margin:2rem auto;padding:0 1rem;max-width:75rem;font:1rem system-ui;color:#132531;background:#f5f8f9}
+h1{color:#07364c} form,section{padding:1rem;background:white;border:1px solid #b8cbd3;border-radius:.5rem;margin:1rem 0}
+label{display:inline-block;margin:.3rem} button,select,input{font:inherit;padding:.4rem;margin:.2rem}
+button{cursor:pointer} table{border-collapse:collapse;width:100%} th,td{text-align:left;padding:.5rem;border-bottom:1px solid #b8cbd3} #records{overflow:auto} [hidden]{display:none}

@@ -1,0 +1,28 @@
+{
+  "name": "payment-reconciliation-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:shop": "vite --mode shop",
+    "dev:operator": "vite --mode operator",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "npm run typecheck && vite build --mode shop && vite build --mode operator"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "4.7.0",
+    "typescript": "7.1.2",
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
+  }
+}

@@ -38,7 +38,7 @@ services:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
       interval: 2s
       timeout: 3s
-      retries: 20
+      retries: 60
   operator:
     build:
       context: .
@@ -60,6 +60,6 @@ services:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
       interval: 2s
       timeout: 3s
-      retries: 20
+      retries: 60
 volumes:
   dbdata:

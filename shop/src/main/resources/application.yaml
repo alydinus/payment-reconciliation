@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: shop
+  main:
+    banner-mode: "off"
+  threads:
+    virtual:
+      enabled: true
+  web:
+    resources:
+      add-mappings: false
+  lifecycle:
+    timeout-per-shutdown-phase: 5s
+server:
+  shutdown: graceful
+  tomcat:
+    connection-timeout: 3s
+    keep-alive-timeout: 35s
+    max-keep-alive-requests: -1
+logging:
+  level:
+    root: warn
+    reconciliation: info

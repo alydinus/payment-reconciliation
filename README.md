@@ -10,9 +10,23 @@ Install Docker with Compose. From the repository root run
 ./scripts/setup.ps1
 ```
 
-On macOS or Linux use `sh scripts/setup.sh` with OpenSSL installed. Setup generates disposable local credentials in an ignored `.env` and builds the services. Use `docker compose ps` to check readiness. Keep credentials local. The generated values named SHOPPER_PASSWORD, OTHER_PASSWORD and ADMIN_PASSWORD correspond to the usernames shopper, other and admin. Retrieve them locally from the generated file without posting them in logs or chat.
+On macOS or Linux use `sh scripts/setup.sh` with OpenSSL installed. Setup generates disposable local credentials in an ignored `.env`, builds the services and returns once they are healthy. The first build downloads its dependencies and can take several minutes. Use `docker compose ps` to check readiness later. Keep credentials local. The generated values named SHOPPER_PASSWORD, OTHER_PASSWORD and ADMIN_PASSWORD correspond to the usernames shopper, other and admin. Retrieve them locally from the generated file without posting them in logs or chat.
 
 Open [Shop](http://localhost:8080) and [operator demo](http://localhost:8081/demo). PostgreSQL initializes separate shop and operator databases, and each service applies its schema and seeds on startup.
+
+## Code
+
+| Folder | Content |
+|---|---|
+| `shop`, `operator` | The two Spring Boot services, Java 25 |
+| `common` | What both services share: settings, transactions, strict JSON, signatures |
+| `frontend` | The React and TypeScript pages, built into the service jars |
+| `acceptance` | Scenarios that run both packaged services against PostgreSQL |
+| `browser` | Playwright tests of the pages in a Compose project of their own |
+
+To work on a page with live reload, start the demo and run `npm ci` and then `npm run dev:shop` or `npm run dev:operator` in `frontend`.
+
+A database that the earlier Go version created keeps working. The schema is unchanged, so there is nothing to migrate. Rebuild with the setup script and keep the volume. See the [handover](docs/HANDOVER.md#moving-from-the-go-version).
 
 ## Demonstrate
 
@@ -24,23 +38,35 @@ Open [Shop](http://localhost:8080) and [operator demo](http://localhost:8081/dem
 
 ## Verify
 
-Use Go 1.25 or newer for the service tests and Node.js 22 or newer for the browser suite. Docker must be running for the browser suite. The browser tests stop and restart their own shop container and leave the demo untouched.
+Use JDK 25, Maven 3.9 and Node.js 22 or newer. The pages must be built before the services, because the jars contain them.
 
 ```sh
-go test ./...
+cd frontend
+npm ci
+npm test
+npm run build
+cd ..
+mvn verify
+```
+
+`mvn verify` runs the unit tests, packages the services and runs the scenarios. The scenarios and the operator's contract tests need RECON_TEST_DATABASE_URL and TEST_OPERATOR_DATABASE_URL pointing to a disposable PostgreSQL server, and **are skipped without them**. Each scenario creates and drops its own databases, so the role needs CREATEDB. Four scenarios run at once, so allow 400 connections.
+
+Docker must be running for the browser suite. It creates and removes a separate Compose project, stops and restarts only its own shop container and leaves the demo untouched.
+
+```sh
 cd browser
 npm ci
 npx playwright install chromium
 npm run test:compose
 ```
 
-The browser command creates and removes a separate Compose project. The real PostgreSQL integration suite requires RECON_TEST_DATABASE_URL and TEST_OPERATOR_DATABASE_URL pointing to isolated disposable test databases. The shop tests also create and drop a second temporary database, so that role needs CREATEDB. Set them in the shell, then run `go test -count=1 -v ./...` from the root. Tests skip when their database URL is absent. For Go race instrumentation, install a supported C compiler and enable CGO, then run `go test -race -count=1 ./...`. GitHub Actions runs all of these checks, including the race detector, on every pull request and on pushes to main. See the handover for evidence and limitations.
+GitHub Actions runs all of these checks on every pull request and on pushes to main, and fails if a database test was skipped. See the handover for evidence and limitations.
 
-For a standalone PostgreSQL test fixture, run this PowerShell example from the project root in a fresh shell. It binds a random loopback port and uses temporary schemas and one temporary database on a disposable server. The timeout test deliberately holds a lock for 25 seconds, and the periodic scan test waits about 30 seconds alongside it.
+For a standalone PostgreSQL test fixture, run this PowerShell example from the project root in a fresh shell. It binds a random loopback port on a disposable server. Build the pages first. The timeout test deliberately holds a lock for 25 seconds, and the periodic scan test waits about 30 seconds alongside it.
 
 ```powershell
 $env:POSTGRES_PASSWORD = [guid]::NewGuid().ToString("N")
-$container = docker run --rm -d -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine
+$container = docker run --rm -d -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine -c max_connections=400
 if ($LASTEXITCODE -ne 0) { throw "Could not start PostgreSQL" }
 try {
     $port = (docker port $container 5432/tcp).Split(":")[-1]
@@ -52,7 +78,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "PostgreSQL did not become ready" }
     $env:RECON_TEST_DATABASE_URL = "postgres://postgres:$env:POSTGRES_PASSWORD@127.0.0.1:$port/postgres?sslmode=disable"
     $env:TEST_OPERATOR_DATABASE_URL = $env:RECON_TEST_DATABASE_URL
-    go test -count=1 -v ./...
+    mvn verify
     if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
 } finally {
     docker stop $container
