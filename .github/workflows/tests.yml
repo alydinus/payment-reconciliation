@@ -54,7 +54,8 @@ jobs:
           fi
 
   browser:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 does not support Ubuntu 26.04, the current ubuntu-latest.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
