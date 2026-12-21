@@ -12,5 +12,5 @@ if [ ! -e .env ]; then
   } > .env
 fi
 if [ "${1:-}" != "--credentials-only" ]; then
-  docker compose up --build -d
+  docker compose up --build --wait
 fi

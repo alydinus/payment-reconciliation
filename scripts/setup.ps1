@@ -21,7 +21,7 @@ try {
         finally { $random.Dispose() }
     }
     if (-not $CredentialsOnly) {
-        docker compose up --build -d
+        docker compose up --build --wait
         if ($LASTEXITCODE -ne 0) { throw "Docker Compose could not start the demo." }
     }
 }

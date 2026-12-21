@@ -82,6 +82,8 @@ public class OperatorApplication implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/demo/index.html", "/demo/assets/**").addResourceLocations("classpath:/static/demo/");
+        // Spring looks up only the part of the path that the wildcard matched.
+        registry.addResourceHandler("/demo/*.html").addResourceLocations("classpath:/static/demo/");
+        registry.addResourceHandler("/demo/assets/**").addResourceLocations("classpath:/static/demo/assets/");
     }
 }
