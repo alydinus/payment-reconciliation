@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { test, expect } from "@playwright/test";
@@ -283,4 +283,141 @@ test("AC-12 | a lost top-up response remains replayable after signing in again",
   expect((await replay.json()).shopRef).toBe(firstReference);
   const account = await (await page.request.get("/api/account")).json();
   expect(account.topUps.filter((payment) => payment.amountCents === 1351)).toHaveLength(1);
+});
+
+test("AC-14 | the operator sees a contradictory notification", async ({ page, browser, playwright }) => {
+  const secret = process.env.WEBHOOK_SECRET;
+  test.skip(!secret, "Run with npm run test:compose to sign a notification.");
+  await signIn(page, "other");
+  const mock = await mockSession(playwright);
+  const admin = await browser.newPage();
+  try {
+    await mode(mock, "manual");
+    const id = await topUp(page, "9");
+    await finalize(mock, id, "confirmed", "immediate");
+    await expect(paymentRow(page, id)).toContainText("confirmed");
+    const { payments } = await (await mock.get("/demo/payments")).json();
+    const { shopRef, shopperRef, amountCents, currency, paymentId, updatedAt } = payments.find((payment) => payment.shopRef === id);
+    const body = JSON.stringify({
+      shopRef, shopperRef, amountCents, currency, paymentId, updatedAt, status: "failed", eventId: randomUUID(),
+    });
+    const sentAt = String(Math.floor(Date.now() / 1000));
+    const reply = await page.request.post("/webhooks/operator", {
+      data: Buffer.from(body),
+      headers: {
+        "Content-Type": "application/json",
+        "X-Timestamp": sentAt,
+        "X-Signature": createHmac("sha256", secret).update(sentAt + "." + body).digest("hex"),
+      },
+    });
+    expect(reply.status()).toBe(409);
+    await signIn(admin, "admin");
+    const issue = admin.locator("#notification-issues").getByRole("row").filter({ hasText: id });
+    await expect(issue).toContainText("terminal conflict");
+    await expect(issue).toContainText(paymentId);
+    await expect(paymentRow(page, id)).toContainText("confirmed");
+  } finally {
+    await mock.dispose();
+    await admin.close();
+  }
+});
+
+test("FR-5 and FR-6 | a phone shows every table without sideways scrolling", async ({ page, browser }) => {
+  const phone = { width: 375, height: 812 };
+  await page.setViewportSize(phone);
+  await signIn(page, "other");
+  await topUp(page, "3");
+  const order = page.locator("#orders").getByRole("row").filter({ hasText: "$80.00" });
+  const pay = await order.getByRole("button", { name: "Pay $80.00" }).boundingBox();
+  expect(pay.x).toBeGreaterThanOrEqual(0);
+  expect(pay.x + pay.width).toBeLessThanOrEqual(phone.width);
+  await order.getByRole("button", { name: "Pay $80.00" }).click();
+  await expect(page.locator("#attempts").getByRole("row").filter({ hasText: "insufficient funds" })).toBeVisible();
+
+  const admin = await browser.newPage({ viewport: phone });
+  try {
+    await signIn(admin, "admin");
+    await expect(admin.locator("#runs article").filter({ hasText: "1 recovered" }).first()).toBeVisible();
+    for (const view of [page, admin]) {
+      const overflowing = await view.locator("html, .table-wrap").evaluateAll((nodes) =>
+        nodes.filter((node) => node.scrollWidth > node.clientWidth).map((node) => node.id || node.tagName));
+      expect(overflowing).toEqual([]);
+    }
+  } finally {
+    await admin.close();
+  }
+});
+
+test("FR-5 and FR-6 | feedback stays current, focus survives refreshes and the shopper can sign out", async ({ page, playwright }) => {
+  await signIn(page, "other");
+  const mock = await mockSession(playwright);
+  try {
+    await mode(mock, "manual");
+    const id = await topUp(page, "4");
+    await expect(page.locator("#top-up-feedback")).toHaveText("Top-up of $4.00 is pending.");
+    const reference = paymentRow(page, id).locator(".id");
+    await expect(reference).toHaveAttribute("title", id);
+    expect((await reference.boundingBox()).width).toBeLessThan(150);
+
+    const pay = page.locator("#orders").getByRole("button", { name: "Pay $80.00" });
+    await pay.focus();
+    await finalize(mock, id, "confirmed", "immediate");
+    await expect(page.locator("#top-up-feedback")).toHaveText("Top-up of $4.00 is confirmed.");
+    await expect(pay).toBeFocused();
+
+    const { balanceCents } = await (await page.request.get("/api/account")).json();
+    const missing = ((8000 - balanceCents) / 100).toFixed(2);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#order-feedback")).toHaveText("Insufficient funds. Add $" + missing + " to pay for this order.");
+    await expect(pay).toBeFocused();
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.locator("#account")).toBeHidden();
+    await expect(page.locator("#balance")).toBeEmpty();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+    expect((await page.request.get("/api/account")).status()).toBe(401);
+  } finally {
+    await mock.dispose();
+  }
+});
+
+test("FR-7 | operator controls show the current mode and offer valid actions", async ({ page, browser, playwright }) => {
+  await signIn(page, "other");
+  const mock = await mockSession(playwright);
+  const controls = await browser.newPage();
+  try {
+    await mode(mock, "manual");
+    const id = await topUp(page, "2");
+    await controls.goto((process.env.OPERATOR_URL || "http://localhost:8081") + "/demo");
+    await controls.getByLabel("Password").fill(secrets.admin);
+    await controls.getByRole("button", { name: "Sign in" }).click();
+    await expect(controls.getByLabel("Mode")).toHaveValue("manual");
+
+    const status = controls.getByLabel("Status");
+    const delivery = controls.getByLabel("Delivery");
+    const apply = controls.getByRole("button", { name: "Apply" });
+    const feedback = controls.locator("#feedback");
+    await controls.getByRole("button", { name: id }).click();
+    await expect(status).toHaveValue("confirmed");
+    await expect(delivery).toHaveValue("immediate");
+    await apply.click();
+    await expect(feedback).toHaveText("Payment updated.");
+    await expect(paymentRow(page, id)).toContainText("confirmed");
+
+    await controls.getByRole("button", { name: id }).click();
+    await expect(delivery).toHaveValue("replay");
+    await expect(status).toBeDisabled();
+    await apply.click();
+    await expect(feedback).toHaveText("Payment updated.");
+
+    await delivery.selectOption("immediate");
+    await status.selectOption("failed");
+    await apply.click();
+    await expect(feedback).toHaveText("The payment's current state does not allow this change.");
+  } finally {
+    await mock.dispose();
+    await controls.close();
+  }
 });

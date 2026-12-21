@@ -121,6 +121,7 @@ func (s *shop) routes() http.Handler {
 	})
 	mux.Handle("GET /web/", http.FileServerFS(web))
 	mux.HandleFunc("POST /login", s.login)
+	mux.HandleFunc("POST /logout", logout)
 	mux.HandleFunc("GET /api/account", s.shopper(s.account))
 	mux.HandleFunc("POST /api/top-ups", s.shopper(s.startTopUp))
 	mux.HandleFunc("POST /api/orders/{id}/pay", s.shopper(s.payOrder))
@@ -198,6 +199,13 @@ func (s *shop) login(w http.ResponseWriter, r *http.Request) {
 		Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil, Expires: expiry,
 	})
 	writeJSON(w, http.StatusOK, map[string]string{"username": input.Username})
+}
+
+func logout(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name: "shop_session", Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil, MaxAge: -1,
+	})
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *shop) session(r *http.Request) string {

@@ -357,6 +357,7 @@ type accountView struct {
 type runView struct {
 	ID, Status, Error string
 	Scanned           int
+	Duplicates        int
 	Recovered         []ledgerView
 	Discrepancies     []struct{ Reason string }
 }
@@ -418,16 +419,23 @@ func concurrently(n int, work func(int)) {
 	finished.Wait()
 }
 
-func TestPostgreSQLAcceptance(t *testing.T) {
-	base := os.Getenv("RECON_TEST_DATABASE_URL")
-	if base == "" {
-		t.Skip("set RECON_TEST_DATABASE_URL for real PostgreSQL acceptance tests")
-	}
+func buildOperator(t *testing.T) string {
+	t.Helper()
 	bin := filepath.Join(t.TempDir(), "operator.exe")
 	build := exec.Command(filepath.Join(runtime.GOROOT(), "bin", "go"), "build", "-o", bin, "../operator")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build operator: %v\n%s", err, output)
 	}
+	return bin
+}
+
+func TestPostgreSQLAcceptance(t *testing.T) {
+	base := os.Getenv("RECON_TEST_DATABASE_URL")
+	if base == "" {
+		t.Skip("set RECON_TEST_DATABASE_URL for real PostgreSQL acceptance tests")
+	}
+	t.Parallel()
+	bin := buildOperator(t)
 	for _, scenario := range []struct {
 		name string
 		run  func(*fixture)

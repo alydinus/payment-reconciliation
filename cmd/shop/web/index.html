@@ -9,7 +9,7 @@
 </head>
 <body>
   <main>
-    <header><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">W</span> Demo Shop</a><span id="identity"></span></header>
+    <header><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">W</span> Demo Shop</a><span class="session"><span id="identity"></span> <button id="sign-out" type="button" hidden>Sign out</button></span></header>
     <h1>Shop wallet</h1>
     <form id="login">
       <label>Username <input name="username" autocomplete="username" required></label>
@@ -34,10 +34,12 @@
       <section><h2>Balance history</h2><div id="entries"></div></section>
     </div>
     <div id="operator" hidden>
+      <section><h2>Rejected notifications</h2><div id="notification-issues"></div></section>
       <section>
         <h2>Reconciliation runs</h2>
         <button id="reconcile">Start reconciliation</button>
         <p id="run-feedback" role="status"></p>
+        <p id="runs-note"></p>
         <div id="runs"></div>
       </section>
     </div>

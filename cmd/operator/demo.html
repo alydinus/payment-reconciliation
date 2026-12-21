@@ -25,7 +25,7 @@ button{cursor:pointer} table{border-collapse:collapse;width:100%} th,td{text-ali
 </form>
 <form id="finish">
 <label>Shop reference <input name="ref" required></label>
-<label>Status <select name="status"><option value="">Existing status (replay only)</option><option>confirmed</option><option>failed</option></select></label>
+<label>Status <select name="status"><option>confirmed</option><option>failed</option></select></label>
 <label>Delivery <select name="delivery"><option>immediate</option><option>withheld</option><option>dropped</option><option>replay</option></select></label>
 <button>Apply</button>
 </form>
@@ -43,6 +43,21 @@ const login = document.querySelector('#login');
 const controls = document.querySelector('#controls');
 const finish = document.querySelector('#finish');
 const feedback = document.querySelector('#feedback');
+const mode = document.querySelector('#mode');
+const messages = {
+    unauthorized: 'Sign-in failed or expired. Sign in again.',
+    invalid_input: 'Check the shop reference and the selected values.',
+    invalid_transition: "The payment's current state does not allow this change.",
+    not_found: 'No payment has this shop reference.',
+    storage_unavailable: 'The operator is temporarily unavailable. Try again.',
+};
+const describe = error => messages[error.message] || error.message;
+// A replay repeats the payment's existing status, so there is nothing to choose.
+function choose(delivery) {
+    finish.elements.delivery.value = delivery;
+    finish.elements.status.disabled = delivery === 'replay';
+}
+finish.elements.delivery.onchange = event => choose(event.target.value);
 async function request(url, payload) {
     const response = await fetch(url, payload === undefined ? {} : {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
@@ -53,7 +68,8 @@ async function request(url, payload) {
     return data;
 }
 async function refresh() {
-    const {payments} = await request('/demo/payments');
+    const {payments, mode: current} = await request('/demo/payments');
+    mode.elements.mode.value = current;
     const table = document.querySelector('tbody');
     table.replaceChildren();
     for (const payment of payments) {
@@ -61,7 +77,11 @@ async function refresh() {
         const select = document.createElement('button');
         select.type = 'button';
         select.textContent = payment.shopRef;
-        select.onclick = () => { finish.elements.ref.value = payment.shopRef; };
+        select.onclick = () => {
+            finish.elements.ref.value = payment.shopRef;
+            finish.elements.status.value = payment.status === 'failed' ? 'failed' : 'confirmed';
+            choose(payment.status === 'pending' ? 'immediate' : 'replay');
+        };
         row.insertCell().append(select);
         for (const key of ['paymentId', 'amountCents', 'status', 'delivery', 'updatedAt']) {
             row.insertCell().textContent = payment[key] ?? '';
@@ -75,7 +95,7 @@ function action(form, fn) {
         event.preventDefault();
         feedback.textContent = '';
         try { await fn(Object.fromEntries(new FormData(form))); }
-        catch (error) { feedback.textContent = error.message; }
+        catch (error) { feedback.textContent = describe(error); }
     };
 }
 action(login, async data => {
@@ -83,7 +103,7 @@ action(login, async data => {
     login.reset();
     await refresh();
 });
-action(document.querySelector('#mode'), async data => {
+action(mode, async data => {
     await request('/demo/mode', data);
     feedback.textContent = 'Mode set to ' + data.mode + '.';
 });
@@ -92,9 +112,9 @@ action(finish, async ({ref, ...payload}) => {
     await refresh();
     feedback.textContent = 'Payment updated.';
 });
-document.querySelector('#refresh').onclick = () => refresh().catch(error => { feedback.textContent = error.message; });
+document.querySelector('#refresh').onclick = () => refresh().catch(error => { feedback.textContent = describe(error); });
 refresh().catch(error => {
-    if (error.message !== 'unauthorized') feedback.textContent = error.message;
+    if (error.message !== 'unauthorized') feedback.textContent = describe(error);
 });
 </script>
 </body>

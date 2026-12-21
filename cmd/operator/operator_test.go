@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -43,6 +44,17 @@ func TestAuthentication(t *testing.T) {
 		cookies := w.Result().Cookies()
 		if w.Code != 204 || len(cookies) != 1 || cookies[0].Name != "operator_session" || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteStrictMode {
 			t.Fatal("operator login did not return the expected session cookie")
+		}
+	}
+	// An invalid mode stops an accepted request before it needs the database.
+	for origin, status := range map[string]int{"https://other.example": 403, "http://example.com": 400} {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest("POST", "/demo/mode", strings.NewReader(`{"mode":"invalid"}`))
+		req.AddCookie(&http.Cookie{Name: "operator_session", Value: "session"})
+		req.Header.Set("Origin", origin)
+		handler.ServeHTTP(w, req)
+		if w.Code != status {
+			t.Fatalf("mode change from %s returned %d, want %d", origin, w.Code, status)
 		}
 	}
 }
@@ -107,7 +119,13 @@ func TestOperatorContract(t *testing.T) {
 		}
 		return w.Body.Bytes()
 	}
-	call("POST", "/demo/mode", map[string]string{"mode": "manual"}, 200)
+	for _, mode := range []string{"auto", "manual"} {
+		call("POST", "/demo/mode", map[string]string{"mode": mode}, 200)
+		var view struct{ Mode string }
+		if err = json.Unmarshal(call("GET", "/demo/payments", nil, 200), &view); err != nil || view.Mode != mode {
+			t.Fatalf("controls report mode %q, want %q (%v)", view.Mode, mode, err)
+		}
+	}
 
 	input := registration{ShopRef: uuid(), ShopperRef: uuid(), AmountCents: 100, Currency: "USD"}
 	register := func(input registration, status int) payment {
@@ -211,4 +229,46 @@ func TestOperatorContract(t *testing.T) {
 			t.Fatalf("expired final lease left state=%q attempts=%d leased=%t err=%v", state, attempts, leased, err)
 		}
 	})
+
+	// NFR-3: retry temporary failures at most three times and never retry a rejection.
+	for _, test := range []struct {
+		name     string
+		replies  []int
+		state    string
+		attempts int
+	}{
+		{"temporary failure is retried until delivered", []int{503, 503, 204}, "delivered", 3},
+		{"persistent failure stops after three retries", []int{503, 503, 503, 503, 204}, "exhausted", 4},
+		{"rejection is not retried", []int{409, 204}, "exhausted", 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var calls atomic.Int32
+			target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(test.replies[min(int(calls.Add(1)), len(test.replies))-1])
+			}))
+			defer target.Close()
+			sender := *op
+			sender.shopURL, sender.client = target.URL, target.Client()
+			next := input
+			next.ShopRef = uuid()
+			register(next, 201)
+			controls(next.ShopRef, "confirmed", "immediate", 200)
+			workerCtx, stop := context.WithCancel(ctx)
+			done := make(chan struct{})
+			go func() { defer close(done); sender.deliveryWorker(workerCtx) }()
+			defer func() { stop(); <-done }()
+			var state string
+			var attempts int
+			for state != "delivered" && state != "exhausted" {
+				if err := db.QueryRow(ctx, `SELECT e.state,e.attempts FROM operator_events e
+					JOIN operator_payments p USING(payment_id) WHERE p.shop_ref=$1`, next.ShopRef).Scan(&state, &attempts); err != nil {
+					t.Fatal(err)
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			if state != test.state || attempts != test.attempts || int(calls.Load()) != test.attempts {
+				t.Fatalf("state=%s attempts=%d requests=%d, want %s after %d", state, attempts, calls.Load(), test.state, test.attempts)
+			}
+		})
+	}
 }

@@ -164,7 +164,16 @@ func (op *operator) demoList(w http.ResponseWriter, r *http.Request) {
 		unavailable(w)
 		return
 	}
-	respond(w, 200, map[string]any{"payments": payments})
+	var auto bool
+	if op.db.QueryRow(r.Context(), "SELECT auto FROM operator_config WHERE singleton").Scan(&auto) != nil {
+		unavailable(w)
+		return
+	}
+	mode := "manual"
+	if auto {
+		mode = "auto"
+	}
+	respond(w, 200, map[string]any{"payments": payments, "mode": mode})
 }
 
 func (op *operator) mode(w http.ResponseWriter, r *http.Request) {

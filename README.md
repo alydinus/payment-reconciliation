@@ -18,7 +18,7 @@ Open [Shop](http://localhost:8080) and [operator demo](http://localhost:8081/dem
 
 1. Sign in as shopper, add $100 and watch pending become confirmed. The ledger shows a notification credit.
 2. Sign in as admin on the operator page and select manual mode. Start another top-up in the shop. Select its reference on the operator page and apply confirmed with withheld delivery.
-3. In a separate private window or browser context, sign in as admin in the shop and start reconciliation. Inspect the recovered reference, amount and time. The 30-second scheduler may already have recovered it. Apply replay on the operator page and verify the balance stays unchanged.
+3. Sign out, or open a private window to keep the shopper page visible, and sign in as admin in the shop and start reconciliation. Inspect the recovered reference, amount and time. The 30-second scheduler may already have recovered it. Select the reference on the operator page again, apply replay and verify the balance stays unchanged.
 4. For the spending race, start with a fresh demo and exactly $100 available. The verification suite synchronizes requests against the two $80 orders and checks the result. A manual attempt with two shopper tabs may be sequential.
 5. Restore operator auto mode for normal demonstrations.
 
@@ -34,9 +34,9 @@ npx playwright install chromium
 npm run test:compose
 ```
 
-The browser command creates and removes a separate Compose project. The real PostgreSQL integration suite requires RECON_TEST_DATABASE_URL and TEST_OPERATOR_DATABASE_URL pointing to isolated disposable test databases. Set them in the shell, then run `go test -count=1 -v ./...` from the root. Tests skip when their database URL is absent. For Go race instrumentation, install a supported C compiler and enable CGO, then run `go test -race -count=1 ./...`. See the handover for evidence and limitations.
+The browser command creates and removes a separate Compose project. The real PostgreSQL integration suite requires RECON_TEST_DATABASE_URL and TEST_OPERATOR_DATABASE_URL pointing to isolated disposable test databases. The shop tests also create and drop a second temporary database, so that role needs CREATEDB. Set them in the shell, then run `go test -count=1 -v ./...` from the root. Tests skip when their database URL is absent. For Go race instrumentation, install a supported C compiler and enable CGO, then run `go test -race -count=1 ./...`. See the handover for evidence and limitations.
 
-For a standalone PostgreSQL test fixture, run this PowerShell example from the project root in a fresh shell. It binds a random loopback port and uses separate temporary schemas in one disposable database. The timeout test deliberately holds a lock for 25 seconds.
+For a standalone PostgreSQL test fixture, run this PowerShell example from the project root in a fresh shell. It binds a random loopback port and uses temporary schemas and one temporary database on a disposable server. The timeout test deliberately holds a lock for 25 seconds, and the periodic scan test waits about 30 seconds alongside it.
 
 ```powershell
 $env:POSTGRES_PASSWORD = [guid]::NewGuid().ToString("N")

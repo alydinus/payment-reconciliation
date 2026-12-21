@@ -15,11 +15,12 @@ All JSON uses integer cents, USD, UUID references and UTC timestamps. Parse deci
 | Shop endpoint | Contract |
 |---|---|
 | GET / | Shop form, current balance, top-ups, orders, payment results and signed ledger. Poll the account every second while a payment is pending and refresh after actions. |
+| POST /logout | Clear the session cookie and return 204. |
 | GET /api/account | One consistent read snapshot returns username, balanceCents, topUps, orders, attempts and entries newest first. Include references, timestamps, states, credit source and recovered run ID where applicable. |
 | POST /api/top-ups | Idempotency-Key UUID and amountCents. Return 201 with shop reference and pending state, 200 on replay or 202 if operator registration is uncertain. |
 | POST /api/orders/{id}/pay | Idempotency-Key UUID. Load price from the owned order. Return 200 paid or 409 insufficient_funds / already_paid. Replay the stored outcome for that key. |
 | POST /webhooks/operator | Verify HMAC-SHA256 over timestamp, a dot and raw body using a shared test key, constant-time comparison and a five-minute freshness window. Return 204 only after durable handling, including duplicates. |
-| POST /api/reconciliations and GET /api/reconciliations/{id} | Operator only. Start a run, return 202 with ID or 409 run_busy with an optional active ID when visible. Show status, counts, recovered references, amounts, times and discrepancy codes. List runs via GET /api/reconciliations. |
+| POST /api/reconciliations and GET /api/reconciliations/{id} | Operator only. Start a run, return 202 with ID or 409 run_busy with an optional active ID when visible. Show status, counts, recovered references, amounts, times and discrepancy codes. List runs via GET /api/reconciliations, limited to the latest 20, the latest 20 not cleanly completed and the latest 50 that recovered credits, with totalRuns and the newest 100 rejected notifications in notificationIssues. |
 
 Return 400 for invalid input, 401/403 for invalid authentication or role, 404 for absent or unowned orders, 409 for key conflicts or inconsistent evidence, and 503 for transient storage errors. Persist browser intent keys across network retries. Generate a new key for a deliberate new action.
 
@@ -84,6 +85,9 @@ No production deployment is proposed. The operator, authentication, small datase
 
 ## Change log
 
+- 2026-12-21 · Add sign-out, current top-up feedback, the missing amount on insufficient funds and focus that survives refreshes. Shorten displayed IDs while keeping the full value for hover and copying. The operator page reports the stored mode and preselects valid actions.
+- 2026-12-21 · Bound the run list. It gained 2,880 runs a day and the operator page fetched all of them every second. Older runs remain available by ID. Show tables as cards on narrow screens so the Pay button stays visible.
+- 2026-12-21 · Show rejected and contradictory notifications to the operator beside the runs. They were stored without a run ID, so no run displayed them as AC-14 requires.
 - 2026-12-21 · The shop sends the displayed identity in X-Shop-User and rejects a mismatch with the authenticated cookie. Check two tabs in one context. Keep malformed identifiers out of discrepancy text so a bad record cannot abort a scan. If cancellation closes the coordinator connection, finalize only the still-running failed attempt using a bounded independent update. Test timeout and resume under a blocked row lock.
 - 2026-12-21 · Use a database trigger for append-only enforcement, browser decimal parsing with server-side integer validation, and repeat the race on one wallet with new order pairs. These choices keep the demo reproducible with the database owner account.
 - 2026-12-21 · Reserve webhook attempts when leasing jobs so a lost completion update cannot cause a fifth send. Preserve browser intent keys through session changes. Check dropped responses followed by reauthentication. Test visibility of pending payments in manual mode and time the automatic flow separately.

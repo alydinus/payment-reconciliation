@@ -253,12 +253,26 @@ const runProjection = `jsonb_strip_nulls(jsonb_build_object(
 		ORDER BY d.created_at DESC,d.id) FROM discrepancies d WHERE d.run_id=r.id),'[]')
 ))`
 
+// Rejected notifications belong to no run, so the run projection cannot show them.
+const notificationIssues = `COALESCE((SELECT jsonb_agg(jsonb_build_object(
+	'id',d.id,'shopRef',d.shop_ref,'paymentId',d.payment_id,'reason',d.reason,'createdAt',d.created_at)
+	ORDER BY d.created_at DESC,d.id) FROM (SELECT * FROM discrepancies WHERE run_id IS NULL
+	ORDER BY created_at DESC,id LIMIT 100) d),'[]')`
+
+// The scheduler adds a run every 30 seconds. Keep the response bounded without
+// letting quiet runs push recoveries or problems out of the operator's view.
+const listedRuns = `(SELECT id FROM runs ORDER BY started_at DESC,id LIMIT 20)
+	UNION (SELECT id FROM runs WHERE status<>'completed' ORDER BY started_at DESC,id LIMIT 20)
+	UNION (SELECT run_id FROM entries WHERE run_id IS NOT NULL GROUP BY run_id ORDER BY max(created_at) DESC,run_id LIMIT 50)`
+
 func (s *shop) listRuns(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 	var response json.RawMessage
 	err := s.db.QueryRow(ctx, `SELECT jsonb_build_object('runs',COALESCE(
-		jsonb_agg(`+runProjection+` ORDER BY started_at DESC,id),'[]')) FROM runs r`).Scan(&response)
+		jsonb_agg(`+runProjection+` ORDER BY started_at DESC,id),'[]'),
+		'totalRuns',(SELECT count(*) FROM runs),
+		'notificationIssues',`+notificationIssues+`) FROM runs r WHERE id IN (`+listedRuns+`)`).Scan(&response)
 	if err != nil {
 		storageError(w)
 		return
