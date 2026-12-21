@@ -2,7 +2,7 @@
 
 ## Operations
 
-The [README](../README.md) covers setup and the interactive flow. The shop and operator communicate over HTTP and keep separate databases. Startup applies embedded schemas. The operator persists its payment before sending a signed notification. The shop processes notifications and independent scans through the same credit path.
+The [README](../README.md) covers setup and the interactive flow. The shop and operator communicate over HTTP and keep separate databases. Startup applies the packaged schemas. The operator persists its payment before sending a signed notification. The shop processes notifications and independent scans through the same credit path.
 
 Use `docker compose ps` for service status and `docker compose logs --tail 100 shop operator` for recent diagnostics. Keep logs local until reviewed. In the shop, sign in as admin and inspect the reconciliation run, its discrepancies and the newest 100 rejected notifications, then compare the operator payment reference, amount and status with the top-up and ledger. A recovered credit retains its reconciliation source when a late webhook arrives. A failed run may have committed earlier credits. Restore connectivity and run reconciliation again. Do not manually edit balances.
 
@@ -10,32 +10,119 @@ For downtime recovery, select manual mode, start a pending top-up, stop the shop
 
 ## Concurrency evidence
 
-For AC-4 the browser checks that an operator can queue late replays and inspect the original recovery. Queue acceptance alone does not prove delivery. The AC-4/AC-5 Go scenario releases the withheld event and queues a second replay, waits for the operator to record both successful deliveries and checks the ledger after delivery.
+For AC-4 the browser checks that an operator can queue late replays and inspect the original recovery. Queue acceptance alone does not prove delivery. The AC-4/AC-5 scenario releases the withheld event and queues a second replay, waits for the operator to record both successful deliveries and checks the ledger after delivery.
 
-The real PostgreSQL suite is run with `go test -count=1 -v ./cmd/shop` and RECON_TEST_DATABASE_URL set to an isolated disposable database. Optional Go race instrumentation requires cgo and a compatible C compiler. Run `go test -race -count=1 ./...` with the test database settings in place. The browser suite uses `cd browser; npm ci; npx playwright install chromium; npm run test:compose`.
+The README describes how to run every suite. To run one scenario class, or one scenario, use for example
+
+```sh
+mvn verify -pl acceptance -am -Dit.test=AcceptanceIT
+mvn verify -pl acceptance -am -Dit.test=AcceptanceIT#orderRaces
+```
+
+Each scenario starts the packaged jars as separate processes with databases of its own, so a killed service is a real crash. A scenario also fails if either service logs an unexpected error, and then prints that log. Results are in `acceptance/target/failsafe-reports`.
 
 For AC-6, two independent requests start together against two $80 orders after a $100 credit. One must succeed and the other must report insufficient funds. The wallet must contain $20 with one debit. The wallet row lock serializes the funds check and debit. Without the lock, both requests could observe $100 and approve spending $160.
 
-### Measured evidence
+### Evidence
 
-On 2026-12-21 the PowerShell fixture in the README passed the operator tests and all nine shop scenarios against PostgreSQL 17 in Docker. The shop suite took 61.34 seconds, including a deliberate 25-second scan timeout. The AC-6 test reported
+All of this ran on 2026-12-21, from a clean clone of the branch unless noted.
+
+| Suite | Result |
+|---|---|
+| Java tests on Linux with 4 CPUs, PostgreSQL 17 | 81 passed, none skipped, 6 min 39 s. This followed the steps of the GitHub Actions job. |
+| Java tests on Windows, working copy | 81 passed, none skipped, 3 min 44 s |
+| Page type check, build and unit tests | Passed, 24 unit tests |
+| Browser tests against the Compose stack | 8 passed |
+| Exporter tests | 2 passed |
+| `setup.sh` and `setup.ps1` | Every service healthy |
+
+The AC-6 test reported
 
 ```text
 50/50 races: one successful debit, one insufficient-funds rejection, 2000 cents remaining
 ```
 
-For AC-11, 20 clients delivered 100 signed $1 confirmations with automatic reconciliation disabled. Replaying the batch left 100 credits and $100. These are local measurements, not production capacity estimates.
+For AC-11, 20 clients delivered 100 signed $1 confirmations with automatic reconciliation disabled. Replaying the batch left 100 credits and $100. These are local measurements with three other scenarios running alongside, not production capacity estimates.
 
-| Batch | Median | p95 | Maximum | Errors / retries / exhausted |
+| Batch, Linux run | Median | p95 | Maximum | Errors / retries / exhausted |
 |---|---:|---:|---:|---:|
-| Initial | 73.94 ms | 282.53 ms | 376.61 ms | 0 / 0 / 0 |
-| Replay | 8.36 ms | 11.11 ms | 13.00 ms | 0 / 0 / 0 |
+| Initial | 323.15 ms | 992.67 ms | 1196.93 ms | 0 / 0 / 0 |
+| Replay | 57.94 ms | 85.90 ms | 88.23 ms | 0 / 0 / 0 |
 
-The 500-record scan recovered the last credit in 2.15 seconds while unrelated registrations timed out. A separate blocked-row test forced a deadline, verified the failed run remained visible and checked the saved cursor and subsequent full scan. The browser suite also stopped the shop, dropped a confirmation, restarted the shop and verified the recovery appeared in the operator view.
+The Go version measured 282.53 ms and 11.11 ms at p95 with less running alongside, so the figures are not a direct comparison. A freshly started JVM is slower until it has compiled the busy code.
+
+The 500-record scan took 3.25 seconds of its 25-second budget while unrelated registrations timed out, and the last credit appeared 6.06 seconds after the shop was launched. After a kill, automatic recovery took 3.88 seconds. A separate blocked-row test forced a deadline, verified the failed run remained visible and checked the saved cursor and subsequent full scan. The browser suite also stopped the shop, dropped a confirmation, restarted the shop and verified the recovery appeared in the operator view.
+
+## Moving from the Go version
+
+The services were first written in Go, up to commit e15aed0. Requirements, endpoints, setting names and database schemas did not change.
+
+### Existing databases
+
+Both schemas are the same files as before, so there is no migration. To upgrade, run the setup script again and keep the volume. The same is true in the other direction.
+
+- `UpgradeIT` restores databases that the real Go services left behind when they were killed during a scan and during a delivery. The Java services finish both, register a top-up that the operator had never seen, keep every old ledger entry, replay old idempotency keys with their old results and leave the schema untouched. It also checks that a new database has exactly the old structure.
+- A rehearsal with the full Compose stacks went from Go to Java and back to Go on one disposable volume. Each version recovered the payment that the previous one had missed, and the wallet always equaled the ledger.
+
+Shop sessions survive in both directions, because the signing secret and cookie format are the same. Operator sessions end with every restart, as before. Take a backup before upgrading data that matters.
+
+### Differences
+
+Both versions received the same 206 requests, valid and invalid, and 188 replies matched in status, body, content type and cookie. The other 18 differ only as the first two rows describe.
+
+| Area | Go | Java |
+|---|---|---|
+| Unknown path or method | 404 or 405 with a plain-text body | Same status with `{"error":"not_found"}` or `{"error":"method_not_allowed"}` |
+| Session cookies | `Expires` at sign-in, `Max-Age=0` at sign-out | Both attributes each time, with the same lifetime |
+| Page files | `/web/app.js`, `/web/style.css`, everything inline on `/demo` | Built files with hashed names under `/web/assets/` and `/demo/assets/` |
+| Startup | Well under a second | About three to five seconds |
+| Restart with queued notifications | Retries usually reach the shop | The retries can run out while the shop is still starting. The startup scan then recovers the credit, so its source is reconciliation instead of notification. |
+| Time limits | Any duration | Statement limits are rounded up to whole seconds. A scan can end up to a second after its 25-second budget. |
+| Slow responses | Cut off after 8 seconds | No equivalent setting. Waiting for a connection is limited to 3 seconds and the statements of a request to 5. |
+| DATABASE_URL | URL or `key=value` form | URL form only, as in `compose.yaml` |
+| Invalid UTF-8 in JSON | Replaced | Rejected with 400 |
+| Setup scripts | Return once containers start | Return once the services are healthy |
+
+### Tests
+
+Every Go scenario has a counterpart with the same IDs in its name. `browser/flows.spec.js` and the exporter tests are unchanged.
+
+| Go test | Java test |
+|---|---|
+| `TestPostgreSQLAcceptance/AC-1_AC-2_top_up_lifecycle` | `AcceptanceIT` AC-1 AC-2 top-up lifecycle |
+| `…/AC-3_restart_recovery` | `AcceptanceIT` AC-3 restart recovery |
+| `…/AC-4_AC-5_deduplication` | `AcceptanceIT` AC-4 AC-5 deduplication |
+| `…/AC-6_AC-7_AC-8_order_races` | `AcceptanceIT` AC-6 AC-7 AC-8 order races |
+| `…/AC-9_AC-14_untrusted_and_stale_evidence` | `AcceptanceIT` AC-9 AC-14 untrusted and stale evidence |
+| `…/AC-10_failed_page` | `AcceptanceIT` AC-10 failed page |
+| `…/AC-11_burst_and_replay` | `AcceptanceIT` AC-11 burst and replay |
+| `…/AC-12_commit_boundaries` | `AcceptanceIT` AC-12 commit boundaries |
+| `…/AC-15_registration_isolation` | `AcceptanceIT` AC-15 registration isolation |
+| `TestPostgreSQLRules/FR-1_FR-5_payment_intents` | `RulesIT` FR-1 FR-5 payment intents |
+| `…/NFR-1_credits_race_debit` | `RulesIT` NFR-1 credits race debit |
+| `…/NFR-1_append_only_ledger` | `RulesIT` NFR-1 append-only ledger |
+| `…/NFR-4_sessions_and_origins` | `RulesIT` NFR-4 sessions and origins |
+| `…/FR-2_deferred_and_contradictory_webhooks` | `RulesIT` FR-2 deferred and contradictory webhooks |
+| `…/FR-4_run_reporting` | `RulesIT` FR-4 run reporting |
+| `…/FR-4_bounded_run_list` | `RulesIT` FR-4 bounded run list |
+| `…/FR-3_scan_cursors` | `RulesIT` FR-3 scan cursors |
+| `…/NFR-2_interrupted_run` | `RulesIT` NFR-2 interrupted run |
+| `…/FR-3_periodic_scan` | `RulesIT` FR-3 periodic scan |
+| `TestShopChildProcess`, a helper | `ServiceProcess` |
+| `TestAuthentication` | `AuthenticationTest`, five AC-9 tests |
+| `TestOperatorContract`, main body | `OperatorContractTest` FR-7 stored mode, AC-12 registration replays, AC-10 paging, AC-3 AC-4 AC-14 withheld, dropped and replayed notifications |
+| `TestOperatorContract/AC-11 expired leases…` | `OperatorContractTest` AC-11 expired leases consume the delivery budget |
+| `TestOperatorContract`, three retry cases | `OperatorContractTest` NFR-3, the same three cases |
+
+New tests are `UpgradeIT`, `ConcurrencyIT` (NFR-1 mixed load), `PagesIT`, `OperatorContractTest` NFR-3 parallel workers, `JsonTest`, `SettingsTest` and the unit tests in `frontend`.
+
+### What is no longer checked
+
+The Go suite ran with a race detector, which reports unsynchronized memory access even when the result happens to be right. **Java has no equivalent, and nothing here replaces it completely.** `ConcurrencyIT` mixes 24 parallel clients that top up, pay, replay notifications and start scans, then checks the balance, the ledger, the orders and that no two runs overlapped. The operator test has 16 workers compete for 200 deliveries. These find races only if they change a result during the test. Money rules do not depend on memory: row locks, unique constraints and checks in PostgreSQL enforce them. The services share little mutable state in memory, mainly the scan gate, the connection pools and the background threads. Review changes to those by hand.
 
 ## Decisions and limitations
 
-See the [plan](../specs/001-payment-reconciliation/plan.md) for transaction boundaries and recovery. Integer cents avoid rounding. Unique ledger references prevent duplicate effects. Full scans recover older pending records, at a cost that increases with operator history. The demo uses seeded identities, a single PostgreSQL host and local HTTP. It excludes real payments, production identity, refunds and high availability.
+See the [plan](../specs/001-payment-reconciliation/plan.md) for transaction boundaries and recovery. The plan also explains the choice of stack. Integer cents avoid rounding. Unique ledger references prevent duplicate effects. Full scans recover older pending records, at a cost that increases with operator history. The demo uses seeded identities, a single PostgreSQL host and local HTTP. It excludes real payments, production identity, refunds and high availability.
 
 ## Session exports
 
