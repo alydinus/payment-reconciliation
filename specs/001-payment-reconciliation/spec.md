@@ -62,4 +62,8 @@ Deliver a reproducible end-to-end demonstration within the assignment’s 8–16
 - Use an isolated demonstration operator and preconfigured shopper identities. The operator retains all operations, assigns one payment per shop reference and has immutable final outcomes. Unknown references require investigation.
 - USD amounts range from $0.01 to $10,000.00 per top-up. No overdraft or partial payment. Concurrent requests have no guaranteed arrival order.
 - The timing and burst targets above are proposed local acceptance thresholds for up to 500 operator records with healthy listing and storage. They are not production guarantees.
-- Open for approval — are the demo scope, amount cap and performance targets acceptable? No other product decisions block planning.
+- Resolved on 2026-12-21 — the demo scope, amount cap and performance targets were approved. No open product questions remain.
+
+## Change log
+
+- 2026-12-21 · Recorded approval of the proposed assumptions. No scope changes.
