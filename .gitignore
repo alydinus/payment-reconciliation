@@ -1,0 +1,5 @@
+.env
+.idea/
+browser/node_modules/
+browser/playwright-report/
+browser/test-results/
