@@ -34,7 +34,7 @@ npx playwright install chromium
 npm run test:compose
 ```
 
-The browser command creates and removes a separate Compose project. The real PostgreSQL integration suite requires RECON_TEST_DATABASE_URL and TEST_OPERATOR_DATABASE_URL pointing to isolated disposable test databases. The shop tests also create and drop a second temporary database, so that role needs CREATEDB. Set them in the shell, then run `go test -count=1 -v ./...` from the root. Tests skip when their database URL is absent. For Go race instrumentation, install a supported C compiler and enable CGO, then run `go test -race -count=1 ./...`. See the handover for evidence and limitations.
+The browser command creates and removes a separate Compose project. The real PostgreSQL integration suite requires RECON_TEST_DATABASE_URL and TEST_OPERATOR_DATABASE_URL pointing to isolated disposable test databases. The shop tests also create and drop a second temporary database, so that role needs CREATEDB. Set them in the shell, then run `go test -count=1 -v ./...` from the root. Tests skip when their database URL is absent. For Go race instrumentation, install a supported C compiler and enable CGO, then run `go test -race -count=1 ./...`. GitHub Actions runs all of these checks, including the race detector, on every pull request and on pushes to main. See the handover for evidence and limitations.
 
 For a standalone PostgreSQL test fixture, run this PowerShell example from the project root in a fresh shell. It binds a random loopback port and uses temporary schemas and one temporary database on a disposable server. The timeout test deliberately holds a lock for 25 seconds, and the periodic scan test waits about 30 seconds alongside it.
 

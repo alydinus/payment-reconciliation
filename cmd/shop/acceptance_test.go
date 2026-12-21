@@ -123,7 +123,13 @@ func launch(t *testing.T, bin string, args []string, env ...string) *process {
 		t.Fatal(err)
 	}
 	p := &process{cmd: cmd, logPath: logFile.Name()}
-	t.Cleanup(p.stop)
+	t.Cleanup(func() {
+		p.stop()
+		// The race detector reports to the service log, which nothing else reads.
+		if data, _ := os.ReadFile(p.logPath); bytes.Contains(data, []byte("DATA RACE")) {
+			t.Errorf("race detected in service: %s", data)
+		}
+	})
 	return p
 }
 
