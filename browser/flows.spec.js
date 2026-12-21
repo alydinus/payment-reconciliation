@@ -328,11 +328,15 @@ test("FR-5 and FR-6 | a phone shows every table without sideways scrolling", asy
   await signIn(page, "other");
   await topUp(page, "3");
   const order = page.locator("#orders").getByRole("row").filter({ hasText: "$80.00" });
-  const pay = await order.getByRole("button", { name: "Pay $80.00" }).boundingBox();
-  expect(pay.x).toBeGreaterThanOrEqual(0);
-  expect(pay.x + pay.width).toBeLessThanOrEqual(phone.width);
+  // A refresh can replace the button between finding and measuring it.
+  await expect(async () => {
+    const pay = await order.getByRole("button", { name: "Pay $80.00" }).boundingBox();
+    expect(pay).not.toBeNull();
+    expect(pay.x).toBeGreaterThanOrEqual(0);
+    expect(pay.x + pay.width).toBeLessThanOrEqual(phone.width);
+  }).toPass({ timeout: 5_000 });
   await order.getByRole("button", { name: "Pay $80.00" }).click();
-  await expect(page.locator("#attempts").getByRole("row").filter({ hasText: "insufficient funds" })).toBeVisible();
+  await expect(page.locator("#attempts").getByRole("row").filter({ hasText: "insufficient funds" }).first()).toBeVisible();
 
   const admin = await browser.newPage({ viewport: phone });
   try {
@@ -357,7 +361,7 @@ test("FR-5 and FR-6 | feedback stays current, focus survives refreshes and the s
     await expect(page.locator("#top-up-feedback")).toHaveText("Top-up of $4.00 is pending.");
     const reference = paymentRow(page, id).locator(".id");
     await expect(reference).toHaveAttribute("title", id);
-    expect((await reference.boundingBox()).width).toBeLessThan(150);
+    await expect.poll(async () => (await reference.boundingBox())?.width).toBeLessThan(150);
 
     const pay = page.locator("#orders").getByRole("button", { name: "Pay $80.00" });
     await pay.focus();
