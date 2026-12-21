@@ -1,0 +1,9 @@
+\getenv shop_password SHOP_DB_PASSWORD
+\getenv operator_password OPERATOR_DB_PASSWORD
+
+CREATE ROLE shop LOGIN PASSWORD :'shop_password';
+CREATE ROLE operator LOGIN PASSWORD :'operator_password';
+CREATE DATABASE shop OWNER shop;
+CREATE DATABASE operator OWNER operator;
+REVOKE CONNECT ON DATABASE shop FROM PUBLIC;
+REVOKE CONNECT ON DATABASE operator FROM PUBLIC;

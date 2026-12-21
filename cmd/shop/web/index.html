@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop wallet</title>
+  <link rel="stylesheet" href="/web/style.css">
+  <script src="/web/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">W</span> Demo Shop</a><span class="session"><span id="identity"></span> <button id="sign-out" type="button" hidden>Sign out</button></span></header>
+    <h1>Shop wallet</h1>
+    <form id="login">
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button>Sign in</button>
+      <p id="login-feedback" role="status"></p>
+    </form>
+    <p id="refresh-feedback" role="status"></p>
+    <div id="account" hidden>
+      <section class="balance"><h2>Available balance</h2><output id="balance"></output></section>
+      <section>
+        <h2>Add funds</h2>
+        <form id="top-up" novalidate>
+          <label>Amount (USD) <input name="amount" inputmode="decimal" placeholder="100.00"></label>
+          <button>Add funds</button>
+        </form>
+        <p id="top-up-feedback" role="status"></p>
+      </section>
+      <section><h2>Top-ups</h2><div id="top-ups"></div></section>
+      <section><h2>Orders</h2><div id="orders"></div><p id="order-feedback" role="status"></p></section>
+      <section><h2>Order payment attempts</h2><div id="attempts"></div></section>
+      <section><h2>Balance history</h2><div id="entries"></div></section>
+    </div>
+    <div id="operator" hidden>
+      <section><h2>Rejected notifications</h2><div id="notification-issues"></div></section>
+      <section>
+        <h2>Reconciliation runs</h2>
+        <button id="reconcile">Start reconciliation</button>
+        <p id="run-feedback" role="status"></p>
+        <p id="runs-note"></p>
+        <div id="runs"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# 001 · Implementation checklist
+
+Approved 2026-12-21. [Spec](spec.md) and [plan](plan.md) govern every task. Each item requires the indicated checks, independent review, fixes and a scoped commit. Parallel work uses separate files.
+
+- [x] T-01 [P] Build the shop, wallet and durable reconciliation. Owner implementer. Dependencies none. FR-1 through FR-6, AC-1 through AC-12, AC-14, AC-15. Files `cmd/shop/**` except `web/**` and `*_test.go`, go.mod and go.sum. Done when the shop builds and API, restart and race checks pass.
+- [x] T-02 [P] Build the mock operator and demo controls. Owner implementer. Dependencies none. FR-2, FR-3, FR-7, AC-1 through AC-5, AC-9 through AC-12, AC-14, AC-15. Files cmd/operator/**. Add operator tests. Done when delivery controls, registration replay and paged listing work independently of the shop.
+- [x] T-03 [P] Build the shopper page, run history and reproducible runtime. Owner implementer. Dependencies none. FR-1 through FR-8, AC-1 through AC-4, AC-6 through AC-9, AC-13. Files cmd/shop/web/**, Dockerfile, compose.yaml, docker/**, .env.example, .gitignore, scripts/setup*. Add browser tests under browser/**. Done when a clean demo can start and browser flows pass.
+- [x] T-04 [P] Verify money invariants, delivery failures and recovery. Owner implementer. Depends on agreed HTTP contracts, final execution after T-01 through T-03. FR-1 through FR-7, AC-1 through AC-12, AC-14, AC-15. Files `cmd/shop/*_test.go`. Add real PostgreSQL integration, concurrent HTTP, restart, load and failure tests. Done when the verification matrix has reproducible evidence.
+- [x] T-05 Document and rehearse handover. Owner quick-coder. Depends on T-01 through T-04. FR-8, AC-13. Files README.md, docs/HANDOVER.md and scripts/export*. Verify clean setup, diagnostics, race evidence and sanitized session manifest. Done when rehearsal and export checks pass.
+
+## Shared contracts
+
+Go module reconciliation, Go 1.25, pgx/v5, stdlib HTTP. Each process applies embedded schema on startup. Environment DATABASE_URL, LISTEN_ADDR (:8080 shop, :8081 mock), OPERATOR_URL, SHOP_URL, SERVICE_TOKEN, WEBHOOK_SECRET, SHOPPER_PASSWORD, OTHER_PASSWORD, ADMIN_PASSWORD. POST /login JSON username (shopper, other, admin) and password sets session. Shop serves embedded web/index.html at / and assets under /web/. Mock serves /demo. Use plan camelCase fields. Operator GET /payments returns payments, next (0 at end), upper. Query after, limit, upper. Signature headers X-Timestamp (Unix seconds), X-Signature (hex), bearer service token. Mock POST /demo/mode with mode auto or manual, POST /demo/payments/{shopRef} with status confirmed or failed and delivery immediate, withheld, dropped or replay. GET /demo/payments returns payments. Shop account fields balanceCents, topUps, orders, attempts, entries. Resources have id, amountCents, status, createdAt. Entries use deltaCents, source, topUpId, orderId, runId. Runs list returns runs. Errors use error. Shop SCHEDULER_DISABLED=true pauses periodic scans for tests. Seed order IDs stable across fresh fixtures.
+
+## Verification · 2026-12-21
+
+- T-01 to T-04 passed Go vet, PostgreSQL integration tests and four Chromium tests in isolated Compose projects. See [handover evidence](../../docs/HANDOVER.md).
+- T-05 passed clean startup on separate ports, replay verification and two export tests. The separate local JSONL snapshot covers the orchestrator and 15 related agent sessions through final review. The export call itself has no response in its own snapshot. The manifest retains the manual review flag before external sharing.
+- Three sequential reviews covered conformance, risks and maintainability. Regression checks cover malformed records, interrupted scans, stale tabs, lost acknowledgements and retry limits. Final integration review found no blockers or major gaps.
