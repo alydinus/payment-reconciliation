@@ -6,11 +6,11 @@ import { label } from "./format";
 
 function RunDetails({ run }: { run: Run }) {
   return (
-    <article>
+    <article className={"run run-" + run.status}>
       <h3>{label(run.status) + " · " + run.id}</h3>
-      <p>Started <Timestamp value={run.startedAt} />{run.finishedAt && <> · Finished <Timestamp value={run.finishedAt} /></>}</p>
-      <p>{run.scanned + " scanned · " + run.recovered.length + " recovered · " + run.duplicates + " already processed"}</p>
-      {run.error && <p>{label(run.error)}</p>}
+      <p className="run-time">Started <Timestamp value={run.startedAt} />{run.finishedAt && <> · Finished <Timestamp value={run.finishedAt} /></>}</p>
+      <p className="run-counts">{run.scanned + " scanned · " + run.recovered.length + " recovered · " + run.duplicates + " already processed"}</p>
+      {run.error && <p className="run-error">{label(run.error)}</p>}
       {run.recovered.length > 0 && (
         <Table headings={["Entry ID", "Change", "Source", "Top-up ID", "Run ID", "Created", "Operator payment ID"]}
           rows={run.recovered.map((item) => {
@@ -19,7 +19,7 @@ function RunDetails({ run }: { run: Run }) {
           })} />
       )}
       {run.discrepancies.map((issue) => (
-        <p key={issue.id}>{[issue.reason, issue.shopRef || issue.paymentId, issue.createdAt].filter(Boolean).join(" · ")}</p>
+        <p key={issue.id} className="run-issue">{[issue.reason, issue.shopRef || issue.paymentId, issue.createdAt].filter(Boolean).join(" · ")}</p>
       ))}
     </article>
   );
@@ -48,7 +48,11 @@ export function RunsView({ history, request, refresh }: Props) {
 
   return (
     <>
-      <section>
+      <div className="office-intro">
+        <h1>Reconciliation</h1>
+        <p>Credits recovered from the payment operator, and notifications the shop refused.</p>
+      </div>
+      <section className="panel">
         <h2>Rejected notifications</h2>
         <Table id="notification-issues" headings={["Reason", "Top-up ID", "Operator payment ID", "Received"]}
           rows={history?.notificationIssues.map((item) => ({
@@ -56,13 +60,15 @@ export function RunsView({ history, request, refresh }: Props) {
             cells: [label(item.reason), <Reference id={item.shopRef} />, <Reference id={item.paymentId} />, <Timestamp value={item.createdAt} />],
           }))} />
       </section>
-      <section>
-        <h2>Reconciliation runs</h2>
-        <button id="reconcile" disabled={starting} onClick={reconcile}>Start reconciliation</button>
+      <section className="panel">
+        <div className="panel-head">
+          <h2>Reconciliation runs</h2>
+          <button id="reconcile" disabled={starting} onClick={reconcile}>Start reconciliation</button>
+        </div>
         <Feedback id="run-feedback">{feedback}</Feedback>
         <p id="runs-note">{hidden > 0 ? "Showing " + runs?.length + " of " + history?.totalRuns +
           " runs: the latest, plus recent ones that recovered credits or had problems." : ""}</p>
-        <div id="runs">{runs && (runs.length ? runs.map((run) => <RunDetails key={run.id} run={run} />) : <p>No runs yet.</p>)}</div>
+        <div id="runs">{runs && (runs.length ? runs.map((run) => <RunDetails key={run.id} run={run} />) : <p className="empty-note">No runs yet.</p>)}</div>
       </section>
     </>
   );

@@ -22,9 +22,17 @@ export function Feedback({ id, children }: { id: string; children: string }) {
 
 export interface Row { key: string; cells: ReactNode[] }
 
+interface TableProps {
+  id?: string;
+  headings: string[];
+  rows?: Row[];
+  /** Shown once the rows have loaded and there are none. */
+  empty?: ReactNode;
+}
+
 /** Phones restyle rows as cards, which hides table semantics, so the roles are explicit. */
-export function Table({ id, headings, rows }: { id?: string; headings: string[]; rows?: Row[] }) {
-  if (!rows?.length) return <div id={id}>{rows && <p>No records yet.</p>}</div>;
+export function Table({ id, headings, rows, empty = <p className="empty-note">No records yet.</p> }: TableProps) {
+  if (!rows?.length) return <div id={id}>{rows && empty}</div>;
   return (
     <div id={id} className="table-wrap">
       <table role="table">
