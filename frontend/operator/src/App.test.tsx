@@ -9,6 +9,10 @@ import { App } from "./App";
 import { LangProvider } from "./lang";
 import { MESSAGES, OPERATOR_CODES, codeLabel, type Messages } from "./messages";
 
+// A fresh value each run: the fake server accepts anything, and no credential is written in the source.
+const PASS = crypto.randomUUID();
+const WRONG_PASS = crypto.randomUUID();
+
 const server = useFakeServer();
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -90,13 +94,13 @@ describe("004 UF-8 | operator sign-in", () => {
     await waitFor(() => expect(server.calls("GET /demo/payments").length).toBeGreaterThan(0));
     const before = server.calls("GET /demo/payments").length;
 
-    await user.type(screen.getByLabelText(t.password), "s3cret");
+    await user.type(screen.getByLabelText(t.password), PASS);
     await user.click(screen.getByRole("button", { name: t.signIn }));
 
     await waitFor(() => expect(controls().hidden).toBe(false));
     const [login] = server.calls("POST /login");
     expect(server.calls("POST /login")).toHaveLength(1);
-    expect(login?.body).toEqual({ username: "admin", password: "s3cret" });
+    expect(login?.body).toEqual({ username: "admin", password: PASS });
     expect(login?.headers["content-type"]).toBe("application/json");
     expect(server.calls("GET /demo/payments").length).toBeGreaterThan(before);
     expect(form("login").hidden).toBe(true);
@@ -111,11 +115,11 @@ describe("004 UF-8 | operator sign-in", () => {
     const { user, t } = renderPage(lang);
     await user.clear(screen.getByLabelText(t.username));
     await user.type(screen.getByLabelText(t.username), "mallory");
-    await user.type(screen.getByLabelText(t.password), "wrong");
+    await user.type(screen.getByLabelText(t.password), WRONG_PASS);
     await user.click(screen.getByRole("button", { name: t.signIn }));
 
     await expectFeedback(t.errors.unauthorized!);
-    expect(server.calls("POST /login")[0]?.body).toEqual({ username: "mallory", password: "wrong" });
+    expect(server.calls("POST /login")[0]?.body).toEqual({ username: "mallory", password: WRONG_PASS });
     expect(form("login").hidden).toBe(false);
     expect(controls().hidden).toBe(true);
   });
@@ -154,7 +158,7 @@ describe("004 UF-8 | operator sign-in", () => {
 
       // Signing in again brings the controls back, still with no reload.
       server.on({ "POST /login": json(204), "GET /demo/payments": overview() });
-      await user.type(screen.getByLabelText(t.password), "s3cret");
+      await user.type(screen.getByLabelText(t.password), PASS);
       await user.click(screen.getByRole("button", { name: t.signIn }));
       await waitFor(() => expect(controls().hidden).toBe(false));
       expect(form("login").hidden).toBe(true);
@@ -199,7 +203,7 @@ describe.each(LANGS)("004 AC-14 | a lost or unreadable reply (%s)", (lang) => {
   test.each(UNREADABLE)("004 AC-14 | on sign-in, %s shows the translated network message", async (_name, reply) => {
     server.on({ "GET /demo/payments": signedOut, "POST /login": reply });
     const { user } = renderPage(lang);
-    await user.type(screen.getByLabelText(t.password), "s3cret");
+    await user.type(screen.getByLabelText(t.password), PASS);
     await user.click(screen.getByRole("button", { name: t.signIn }));
     await expectFeedback(t.network);
     expect(form("login").hidden).toBe(false);

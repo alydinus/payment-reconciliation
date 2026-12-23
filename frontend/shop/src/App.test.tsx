@@ -11,6 +11,10 @@ import { codeLabel, signed, topUpMessage, usd } from "./format";
 import { LangProvider } from "./lang";
 import { en, ru } from "./messages";
 
+// A fresh value each run: the fake server accepts anything, and no credential is written in the source.
+const PASS = crypto.randomUUID();
+const WRONG_PASS = crypto.randomUUID();
+
 const server = useFakeServer();
 
 const ORDER_A = "00000000-0000-4000-8000-000000000001"; // shown as Arc Studio headphones
@@ -72,11 +76,11 @@ describe("sign-in and session (UF-1, 001 AC-9)", () => {
     server.on({ "POST /login": json(200, { username: "alice" }) });
     const user = renderPage();
     await user.type(loginForm().getByLabelText(ru.signIn.username), "alice");
-    await user.type(loginForm().getByLabelText(ru.signIn.password), "secret");
+    await user.type(loginForm().getByLabelText(ru.signIn.password), PASS);
     await user.click(loginForm().getByRole("button", { name: ru.signIn.submit }));
     await signedIn(account);
     const [login] = server.calls("POST /login");
-    expect(login?.body).toEqual({ username: "alice", password: "secret" });
+    expect(login?.body).toEqual({ username: "alice", password: PASS });
     expect(login?.headers["x-shop-user"]).toBeUndefined();
     expect(server.calls("GET /api/account")[0]?.headers["x-shop-user"]).toBe("alice");
     expect(text("identity")).toBe(ru.header.signedInAs("alice"));
@@ -88,7 +92,7 @@ describe("sign-in and session (UF-1, 001 AC-9)", () => {
     server.on({ "POST /login": json(401, { error: "invalid_credentials" }) });
     const user = renderPage();
     await user.type(loginForm().getByLabelText(ru.signIn.username), "alice");
-    await user.type(loginForm().getByLabelText(ru.signIn.password), "wrong");
+    await user.type(loginForm().getByLabelText(ru.signIn.password), WRONG_PASS);
     await user.click(loginForm().getByRole("button", { name: ru.signIn.submit }));
     await waitFor(() => expect(text("login-feedback")).toBe(ru.feedback.signInFailed));
     expect(byId("login").hidden).toBe(false);
@@ -100,7 +104,7 @@ describe("sign-in and session (UF-1, 001 AC-9)", () => {
     server.on({ "POST /login": lost });
     const user = renderPage();
     await user.type(loginForm().getByLabelText(ru.signIn.username), "alice");
-    await user.type(loginForm().getByLabelText(ru.signIn.password), "secret");
+    await user.type(loginForm().getByLabelText(ru.signIn.password), PASS);
     await user.click(loginForm().getByRole("button", { name: ru.signIn.submit }));
     await waitFor(() => expect(text("login-feedback")).toBe(ru.feedback.signInError));
     expect(loginForm().getByRole("button", { name: ru.signIn.submit })).toHaveProperty("disabled", false);
