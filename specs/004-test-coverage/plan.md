@@ -1,6 +1,6 @@
 # 004 · Implementation plan
 
-**Draft** · 2026-12-23 · [Spec](spec.md)
+**Approved** · 2026-12-23 · [Spec](spec.md)
 
 ## Architecture
 

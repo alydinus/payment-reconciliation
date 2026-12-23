@@ -1,6 +1,6 @@
 # 004 · Test coverage of the whole project
 
-**Draft** · 2026-12-23 · [Assignment](../../docs/TASK.md) · [001](../001-payment-reconciliation/spec.md) · [002](../002-storefront-ui/spec.md) · [003](../003-localization/spec.md)
+**Approved** · 2026-12-23 · [Assignment](../../docs/TASK.md) · [001](../001-payment-reconciliation/spec.md) · [002](../002-storefront-ui/spec.md) · [003](../003-localization/spec.md)
 
 ## Problem and scope
 
@@ -88,9 +88,10 @@ These come from the assignment's mandatory list (`docs/TASK.md`, *Должен �
 
 ## Open questions
 
-- Are the floors in *Assumptions* the right ones?
+- None. The user approved the spec, the plan and the floors on 2026-12-23.
 
 ## Change log
 
 - 2026-12-23 · Created.
 - 2026-12-23 · Spec review: raw-coverage floors instead of after-exclusion ones, UF-10 for load, delay in UF-8, FR-3 covers every ID and command evidence, more page flows in FR-6, AC-9 runs fresh stacks, and AC-11 to AC-13 give the NFRs evidence.
+- 2026-12-23 · Approved by the user, floors as proposed.
