@@ -11,6 +11,8 @@ import { MESSAGES, OPERATOR_CODES, codeLabel, type Messages } from "./messages";
 
 const server = useFakeServer();
 
+type User = ReturnType<typeof userEvent.setup>;
+
 const LANGS: readonly Lang[] = ["ru", "en"];
 const PENDING_REF = "11111111-1111-4111-8111-111111111111";
 const CONFIRMED_REF = "22222222-2222-4222-8222-222222222222";
@@ -125,13 +127,46 @@ describe("004 UF-8 | operator sign-in", () => {
     expect(form("login").hidden).toBe(false);
   });
 
-  test("004 UF-8 | a 401 after sign-in asks to sign in again, and the next load is signed out", async () => {
+  /** Each signed-in action, done by the user, with the route it sends. */
+  const ACTIONS = {
+    refresh: { route: "GET /demo/payments", run: (user: User, t: Messages) => user.click(screen.getByRole("button", { name: t.refresh })) },
+    mode: { route: "POST /demo/mode", run: (user: User, t: Messages) => user.click(screen.getByRole("button", { name: t.setMode })) },
+    decision: {
+      route: "POST /demo/payments/" + PENDING_REF,
+      run: async (user: User, t: Messages) => {
+        await user.click(screen.getByRole("button", { name: PENDING_REF }));
+        await user.click(screen.getByRole("button", { name: t.apply }));
+      },
+    },
+  } as const;
+
+  test.each(LANGS.flatMap((lang) => (Object.keys(ACTIONS) as (keyof typeof ACTIONS)[]).map((action) => [lang, action] as const)))(
+    "004 UF-8 004 AC-14 | a 401 after sign-in shows the sign-in form again with no reload (%s, %s)", async (lang, action) => {
+      const { user, t } = await renderSignedIn(lang);
+      const { route, run } = ACTIONS[action];
+      server.on({ [route]: signedOut });
+      await run(user, t);
+
+      await expectFeedback(t.errors.unauthorized!);
+      expect(form("login").hidden).toBe(false);
+      expect(controls().hidden).toBe(true);
+      expect(screen.queryByRole("button", { name: t.refresh })).toBeNull();
+
+      // Signing in again brings the controls back, still with no reload.
+      server.on({ "POST /login": json(204), "GET /demo/payments": overview() });
+      await user.type(screen.getByLabelText(t.password), "s3cret");
+      await user.click(screen.getByRole("button", { name: t.signIn }));
+      await waitFor(() => expect(controls().hidden).toBe(false));
+      expect(form("login").hidden).toBe(true);
+      expect(feedback().textContent).toBe("");
+    });
+
+  test("004 UF-8 | a reload with an expired session lands on the sign-in form, without an error", async () => {
     const { user, t, unmount } = await renderSignedIn("en");
     server.on({ "GET /demo/payments": signedOut });
     await user.click(screen.getByRole("button", { name: t.refresh }));
     await expectFeedback(t.errors.unauthorized!);
 
-    // A reload with the expired session lands on the sign-in form, without an error.
     unmount();
     const reads = server.calls("GET /demo/payments").length;
     renderPage("en");
@@ -139,6 +174,62 @@ describe("004 UF-8 | operator sign-in", () => {
     await waitFor(() => expect(form("login").hidden).toBe(false));
     expect(controls().hidden).toBe(true);
     expect(feedback().textContent).toBe("");
+  });
+});
+
+/** Replies that never reach the page as a readable answer. */
+const UNREADABLE: [string, FakeReply | (() => never)][] = [
+  ["a lost reply", lost],
+  ["an HTML error page", { status: 502, raw: "<html><body>Bad gateway</body></html>" }],
+  ["a success that is not JSON", { status: 200, raw: "OK" }],
+  ["an error with no code", json(500, { message: "boom" })],
+];
+
+describe.each(LANGS)("004 AC-14 | a lost or unreadable reply (%s)", (lang) => {
+  const t: Messages = MESSAGES[lang];
+
+  test.each(UNREADABLE)("004 AC-14 | on the first load, %s shows the translated network message", async (_name, reply) => {
+    server.on({ "GET /demo/payments": reply });
+    renderPage(lang);
+    await expectFeedback(t.network);
+    expect(form("login").hidden).toBe(false);
+    expect(controls().hidden).toBe(true);
+  });
+
+  test.each(UNREADABLE)("004 AC-14 | on sign-in, %s shows the translated network message", async (_name, reply) => {
+    server.on({ "GET /demo/payments": signedOut, "POST /login": reply });
+    const { user } = renderPage(lang);
+    await user.type(screen.getByLabelText(t.password), "s3cret");
+    await user.click(screen.getByRole("button", { name: t.signIn }));
+    await expectFeedback(t.network);
+    expect(form("login").hidden).toBe(false);
+  });
+
+  test.each(UNREADABLE)("004 UF-8 004 AC-14 | on refresh, %s shows the translated network message and keeps the records", async (_name, reply) => {
+    const { user } = await renderSignedIn(lang);
+    server.on({ "GET /demo/payments": reply });
+    await user.click(screen.getByRole("button", { name: t.refresh }));
+    await expectFeedback(t.network);
+    expect(kpi(t.allPayments)).toBe(String(RECORDS.length));
+    // Only a 401 signs the operator out.
+    expect(controls().hidden).toBe(false);
+  });
+
+  test.each(UNREADABLE)("004 AC-14 | on a mode change, %s shows the translated network message", async (_name, reply) => {
+    const { user } = await renderSignedIn(lang);
+    server.on({ "POST /demo/mode": reply });
+    await user.click(screen.getByRole("button", { name: t.setMode }));
+    await expectFeedback(t.network);
+    expect(controls().hidden).toBe(false);
+  });
+
+  test.each(UNREADABLE)("004 AC-14 | on a decision, %s shows the translated network message", async (_name, reply) => {
+    const { user } = await renderSignedIn(lang);
+    server.on({ ["POST /demo/payments/" + PENDING_REF]: reply });
+    await user.click(screen.getByRole("button", { name: PENDING_REF }));
+    await user.click(screen.getByRole("button", { name: t.apply }));
+    await expectFeedback(t.network);
+    expect(controls().hidden).toBe(false);
   });
 });
 
@@ -187,14 +278,6 @@ describe("004 UF-8 | operator records", () => {
     await waitFor(() => expect(kpi(t.allPayments)).toBe(String(RECORDS.length)));
     expect(server.calls("GET /demo/payments")).toHaveLength(before + 1);
   });
-
-  test("004 UF-8 | a lost refresh reply is reported and keeps the records", async () => {
-    const { user, t } = await renderSignedIn("en");
-    server.on({ "GET /demo/payments": lost });
-    await user.click(screen.getByRole("button", { name: t.refresh }));
-    await expectFeedback("Failed to fetch");
-    expect(kpi(t.allPayments)).toBe(String(RECORDS.length));
-  });
 });
 
 describe.each(LANGS)("004 UF-8 003 FR-10 | operator mode (%s)", (lang) => {
@@ -222,6 +305,16 @@ describe.each(LANGS)("004 UF-8 003 FR-10 | operator mode (%s)", (lang) => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.body).toEqual({ mode });
     expect(calls[0]?.headers["content-type"]).toBe("application/json");
+  });
+
+  test("004 AC-14 | a rejected mode is shown translated", async () => {
+    const t: Messages = MESSAGES[lang];
+    const { user } = await renderSignedIn(lang);
+    server.on({ "POST /demo/mode": json(400, { error: "invalid_mode" }) });
+    await user.click(screen.getByRole("button", { name: t.setMode }));
+    await expectFeedback(t.errors.invalid_mode!);
+    expect(t.errors.invalid_mode).toBeTruthy();
+    expect(controls().hidden).toBe(false);
   });
 });
 
@@ -294,12 +387,14 @@ describe("004 UF-8 | operator decision form", () => {
   });
 
   const ERRORS: [number, string][] = [
-    [400, "invalid_input"], [401, "unauthorized"], [404, "not_found"], [409, "invalid_transition"], [503, "storage_unavailable"],
+    [400, "invalid_input"], [400, "invalid_delivery"], [401, "unauthorized"], [403, "forbidden"], [404, "not_found"],
+    [409, "invalid_transition"], [503, "storage_unavailable"],
   ];
 
   test.each(LANGS.flatMap((lang) => ERRORS.map(([status, code]) => [lang, status, code] as const)))(
-    "004 UF-8 | an error reply is shown translated (%s, %i %s)", async (lang, status, code) => {
+    "004 UF-8 004 AC-14 | an error reply is shown translated (%s, %i %s)", async (lang, status, code) => {
       const { user, t } = await renderSignedIn(lang);
+      expect(Object.hasOwn(t.errors, code), code).toBe(true);
       const route = "POST /demo/payments/" + PENDING_REF;
       server.on({ [route]: json(status, { error: code }) });
       await user.click(screen.getByRole("button", { name: PENDING_REF }));
@@ -310,13 +405,14 @@ describe("004 UF-8 | operator decision form", () => {
       expect(server.calls("GET /demo/payments")).toHaveLength(reads);
     });
 
-  test.each(LANGS)("004 UF-8 | an unknown error code falls back to the raw code (%s)", async (lang) => {
+  test.each(LANGS)("004 UF-8 004 AC-14 | a code the page does not know yet falls back to the raw code (%s)", async (lang) => {
     const { user, t } = await renderSignedIn(lang);
     const route = "POST /demo/payments/" + PENDING_REF;
-    server.on({ [route]: json(400, { error: "invalid_delivery" }) });
+    server.on({ [route]: json(400, { error: "some_future_code" }) });
     await user.click(screen.getByRole("button", { name: PENDING_REF }));
     await user.click(screen.getByRole("button", { name: t.apply }));
-    await expectFeedback("invalid_delivery");
+    await expectFeedback("some_future_code");
+    expect(controls().hidden).toBe(false);
   });
 
   test("004 UF-8 003 FR-2 | feedback is reworded when the language changes", async () => {
