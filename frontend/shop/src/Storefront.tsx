@@ -1,11 +1,20 @@
 import { useState } from "react";
 import { ProductArt } from "./art";
-import { CATEGORIES, FEATURED, featuredProduct, filterProducts, PRODUCTS, type Product } from "./catalog";
+import { locale, number, type Lang } from "../../shared/src/i18n";
+import {
+  categoryName, CATEGORIES, FEATURED_PITCH, featuredProduct, filterProducts, productName, productSpec, PRODUCTS,
+  type Product,
+} from "./catalog";
 import { usd } from "./format";
+import { useLang } from "./lang";
 
 const WISHLIST_KEY = "shop-wishlist";
 const featured = featuredProduct();
-const reviewCount = new Intl.NumberFormat("en-US");
+// One fraction digit, as toFixed(1) showed it: "4.7" or "4,7".
+const ratingFormat: Readonly<Record<Lang, Intl.NumberFormat>> = {
+  ru: new Intl.NumberFormat(locale("ru"), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  en: new Intl.NumberFormat(locale("en"), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+};
 
 /** The wishlist is a showcase feature: it stays in this tab and is never sent to the server. */
 function readWishlist(): ReadonlySet<string> {
@@ -18,12 +27,13 @@ function readWishlist(): ReadonlySet<string> {
 }
 
 function Rating({ product }: { product: Product }) {
+  const { lang, t } = useLang();
   return (
     <p className="rating">
       <span aria-hidden="true">★ </span>
-      <span className="sr-only">Rated </span>{product.rating.toFixed(1)}
-      <span className="sr-only"> out of 5,</span>
-      <span className="rating-count"> ({reviewCount.format(product.reviews)}<span className="sr-only"> reviews</span>)</span>
+      <span className="sr-only">{t.store.rated}</span>{ratingFormat[lang].format(product.rating)}
+      <span className="sr-only">{t.store.outOf5}</span>
+      <span className="rating-count"> ({number(lang).format(product.reviews)}<span className="sr-only">{t.store.reviews(product.reviews)}</span>)</span>
     </p>
   );
 }
@@ -44,8 +54,10 @@ interface Props {
 }
 
 export function Storefront({ query, category, onCategory, onClear }: Props) {
+  const { lang, t } = useLang();
   const [wishlist, setWishlist] = useState(readWishlist);
-  const products = filterProducts(PRODUCTS, query, category);
+  const products = filterProducts(PRODUCTS, query, category, lang);
+  const shownCategory = category ? categoryName(category, lang) : null;
 
   function toggle(id: string) {
     const next = new Set(wishlist);
@@ -60,12 +72,12 @@ export function Storefront({ query, category, onCategory, onClear }: Props) {
 
   return (
     <>
-      <nav className="categories" aria-label="Categories">
+      <nav className="categories" aria-label={t.store.categories}>
         <ul>
           {[null, ...CATEGORIES].map((item) => (
             <li key={item ?? "all"}>
               <button type="button" className="pill" aria-pressed={category === item} onClick={() => onCategory(item)}>
-                {item ?? "All"}
+                {item ? categoryName(item, lang) : t.store.all}
               </button>
             </li>
           ))}
@@ -75,46 +87,46 @@ export function Storefront({ query, category, onCategory, onClear }: Props) {
       <section className="hero" aria-labelledby="hero-title">
         <ProductArt kind={featured.art} tint={featured.tint} className="hero-art" />
         <div className="hero-copy">
-          <p className="kicker">Featured this week</p>
-          <h1 id="hero-title">{featured.name}</h1>
-          <p className="hero-pitch">{FEATURED.pitch}</p>
-          <p className="hero-spec">{featured.spec}</p>
+          <p className="kicker">{t.store.kicker}</p>
+          <h1 id="hero-title">{productName(featured, lang)}</h1>
+          <p className="hero-pitch">{FEATURED_PITCH[lang]}</p>
+          <p className="hero-spec">{productSpec(featured, lang)}</p>
           <div className="hero-meta">
-            <span className="price-tag price-tag-large">{usd(featured.priceCents)}</span>
+            <span className="price-tag price-tag-large">{usd(featured.priceCents, lang)}</span>
             <Rating product={featured} />
           </div>
-          <a className="text-link" href="#catalog">Browse the full range</a>
+          <a className="text-link" href="#catalog">{t.store.browseAll}</a>
         </div>
       </section>
 
       <section id="catalog" className="catalog" aria-labelledby="catalog-title">
         <div className="catalog-head">
-          <h2 id="catalog-title" className="section-title">Shop the range</h2>
+          <h2 id="catalog-title" className="section-title">{t.store.catalogTitle}</h2>
           <p className="catalog-count" aria-live="polite">
-            {products.length === 1 ? "1 product" : products.length + " products"}
-            {category ? " in " + category : ""}
+            {t.store.count(products.length, shownCategory)}
           </p>
         </div>
         {products.length ? (
           <ul className="grid">
             {products.map((product) => {
               const saved = wishlist.has(product.id);
+              const name = productName(product, lang);
               return (
                 <li key={product.id} className="product">
                   <div className="product-media">
                     <ProductArt kind={product.art} tint={product.tint} />
                     <button type="button" className="wish" aria-pressed={saved} onClick={() => toggle(product.id)}>
                       <Heart />
-                      <span className="sr-only">{"Save " + product.name + " to wishlist"}</span>
+                      <span className="sr-only">{t.store.saveToWishlist(name)}</span>
                     </button>
                   </div>
-                  <p className="product-category">{product.category}</p>
-                  <h3>{product.name}</h3>
-                  <p className="product-spec">{product.spec}</p>
+                  <p className="product-category">{categoryName(product.category, lang)}</p>
+                  <h3>{name}</h3>
+                  <p className="product-spec">{productSpec(product, lang)}</p>
                   <Rating product={product} />
                   <div className="product-foot">
-                    <span className="price-tag">{usd(product.priceCents)}</span>
-                    <span className="showcase">Showcase item</span>
+                    <span className="price-tag">{usd(product.priceCents, lang)}</span>
+                    <span className="showcase">{t.store.showcase}</span>
                   </div>
                 </li>
               );
@@ -122,9 +134,9 @@ export function Storefront({ query, category, onCategory, onClear }: Props) {
           </ul>
         ) : (
           <div className="empty-state">
-            <p><strong>Nothing matches{query.trim() ? " “" + query.trim() + "”" : ""}{category ? " in " + category : ""}.</strong></p>
-            <p>Try another name, or browse everything we stock.</p>
-            <button type="button" className="button-secondary" onClick={onClear}>Clear filters</button>
+            <p><strong>{t.store.nothingMatches(query.trim(), shownCategory)}</strong></p>
+            <p>{t.store.emptyHint}</p>
+            <button type="button" className="button-secondary" onClick={onClear}>{t.store.clearFilters}</button>
           </div>
         )}
       </section>

@@ -90,7 +90,21 @@ button:disabled { cursor: default; opacity: .6; }
 .office-tag {
   padding: .15rem .55rem; border: 1px solid var(--line-on-dark); border-radius: .3rem; color: #C9D3DE; font-size: .8125rem;
 }
-.site-header-office .session { margin-left: auto; }
+.site-header-office .lang-switch { margin-left: auto; }
+/* RU and EN: a compact segmented control. The global :focus-visible ring applies unchanged. */
+.lang-switch {
+  display: inline-flex; flex: none; width: 4.5rem; padding: 2px; gap: 2px;
+  border: 1px solid var(--line-on-dark); border-radius: .4rem; background: #222E3C;
+}
+.lang-switch button {
+  flex: 1 1 0; min-width: 0; padding: .2rem 0; border: 0; border-radius: .25rem;
+  background: transparent; color: #C9D3DE; font-size: .8125rem; font-weight: 650; line-height: 1.4;
+  transition: background-color .15s, color .15s;
+}
+.lang-switch button:hover:not(:disabled) { background: #33414F; color: #fff; }
+.lang-switch button[aria-pressed=true], .lang-switch button[aria-pressed=true]:hover:not(:disabled) {
+  background: #fff; color: var(--ink);
+}
 
 main { padding-block: 1.25rem 3rem; }
 #refresh-feedback:not(:empty) {
@@ -194,7 +208,8 @@ main { padding-block: 1.25rem 3rem; }
 .order-ref { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4rem; }
 .order-ref-name { font-weight: 600; }
 #orders time { white-space: normal; }
-#orders td[data-label=Price] { font-weight: 700; }
+/* By column, since data-label is translated: 1 is the item, 3 the price. */
+#orders td:nth-child(3) { font-weight: 700; }
 
 .wallet {
   display: grid; gap: .3rem; padding: 1.5rem; border-radius: var(--radius);
@@ -275,8 +290,8 @@ time { white-space: nowrap; }
   .table-wrap td:empty { display: none; }
   .table-wrap td:has(button)::before { content: none; }
   .table-wrap td button { width: 100%; min-height: 2.75rem; }
-  #orders td[data-label=Item] { justify-content: flex-start; padding-block: .5rem; text-align: left; }
-  #orders td[data-label=Item]::before { content: none; }
+  #orders td:nth-child(1) { justify-content: flex-start; padding-block: .5rem; text-align: left; }
+  #orders td:nth-child(1)::before { content: none; }
   .order-product { min-width: 0; }
   .order-ref { justify-content: flex-end; }
 }

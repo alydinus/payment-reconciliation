@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { flushSync } from "react-dom";
 import { AccountView } from "./AccountView";
 import { send, type Account, type Reply, type Request, type RunList } from "./api";
-import { Feedback } from "./components";
+import { Feedback, useSay } from "./components";
 import { SignInPanel, SiteFooter, SiteHeader } from "./Layout";
 import { RunsView } from "./RunsView";
 import { Storefront } from "./Storefront";
@@ -13,8 +13,8 @@ export function App() {
   const [role, setRole] = useState(() => sessionStorage.getItem(ROLE_KEY));
   const [account, setAccount] = useState<Account>();
   const [history, setHistory] = useState<RunList>();
-  const [loginFeedback, setLoginFeedback] = useState("");
-  const [refreshFeedback, setRefreshFeedback] = useState("");
+  const [loginFeedback, setLoginFeedback] = useSay();
+  const [refreshFeedback, setRefreshFeedback] = useSay();
   const [busy, setBusy] = useState(false);
   // Catalog filters are browser-only; signing out clears them for the next person.
   const [query, setQuery] = useState("");
@@ -36,12 +36,12 @@ export function App() {
     setRole(next);
     setAccount(undefined);
     setHistory(undefined);
-    setRefreshFeedback("");
+    setRefreshFeedback(null);
     if (!next) {
       setQuery("");
       setCategory(null);
     }
-  }, []);
+  }, [setRefreshFeedback]);
 
   const request: Request = useCallback(async <T,>(path: string, body?: object, key?: string): Promise<Reply<T>> => {
     const expected = path.startsWith("/api/") ? currentRole.current : null;
@@ -50,10 +50,10 @@ export function App() {
       (path === "/api/account" && reply.ok && (reply.data as Partial<Account>).username !== expected);
     if (expected && expected === currentRole.current && changed) {
       showRole(null);
-      setLoginFeedback("Your session changed. Sign in to continue.");
+      setLoginFeedback((t) => t.feedback.sessionChanged);
     }
     return reply;
-  }, [showRole]);
+  }, [showRole, setLoginFeedback]);
 
   const refresh = useCallback(async () => {
     const user = currentRole.current;
@@ -68,11 +68,11 @@ export function App() {
         latestAccount.current = reply.data as Account;
         setAccount(latestAccount.current);
       }
-      setRefreshFeedback("");
+      setRefreshFeedback(null);
     } catch {
-      if (version === refreshVersion.current) setRefreshFeedback("Could not refresh. Retrying shortly.");
+      if (version === refreshVersion.current) setRefreshFeedback((t) => t.feedback.refreshError);
     }
-  }, [request]);
+  }, [request, setRefreshFeedback]);
 
   useEffect(() => {
     let timer: number | undefined;
@@ -96,15 +96,15 @@ export function App() {
     try {
       const reply = await request("/login", values);
       if (!reply.ok) {
-        setLoginFeedback("Sign-in failed.");
+        setLoginFeedback((t) => t.feedback.signInFailed);
         return;
       }
       form.reset();
-      setLoginFeedback("");
+      setLoginFeedback(null);
       showRole(String(values.username));
       await refresh();
     } catch {
-      setLoginFeedback("Could not sign in. Please try again.");
+      setLoginFeedback((t) => t.feedback.signInError);
     } finally {
       setBusy(false);
     }
@@ -133,7 +133,7 @@ export function App() {
       flushSync(() => showRole(null));
       username.current?.focus();
     } catch {
-      setRefreshFeedback("Could not sign out. Please try again.");
+      setRefreshFeedback((t) => t.feedback.signOutError);
     } finally {
       setBusy(false);
     }
@@ -146,7 +146,7 @@ export function App() {
       <SiteHeader role={role} busy={busy} onSignOut={signOut} account={account}
         query={query} onQuery={setQuery} onSearch={showResults} searchRef={search} />
       <main className={admin ? "office" : "store"}>
-        <Feedback id="refresh-feedback">{refreshFeedback}</Feedback>
+        <Feedback id="refresh-feedback" say={refreshFeedback} />
         {!admin && (
           <Storefront query={query} category={category} onCategory={setCategory}
             onClear={clearFilters} />

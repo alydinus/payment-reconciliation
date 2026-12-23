@@ -1,25 +1,30 @@
 import { useState } from "react";
 import type { Request, Run, RunList } from "./api";
 import { entryRow } from "./AccountView";
-import { Feedback, Reference, Table, Timestamp } from "./components";
-import { label } from "./format";
+import { Feedback, Reference, Table, Timestamp, useSay } from "./components";
+import { codeLabel } from "./format";
+import { useLang } from "./lang";
+
+/** RunsView shows a discrepancy reason raw when it has no translation, as 001 did. */
+const raw = (value?: string) => value ?? "";
 
 function RunDetails({ run }: { run: Run }) {
+  const { lang, t } = useLang();
   return (
     <article className={"run run-" + run.status}>
-      <h3>{label(run.status) + " · " + run.id}</h3>
-      <p className="run-time">Started <Timestamp value={run.startedAt} />{run.finishedAt && <> · Finished <Timestamp value={run.finishedAt} /></>}</p>
-      <p className="run-counts">{run.scanned + " scanned · " + run.recovered.length + " recovered · " + run.duplicates + " already processed"}</p>
-      {run.error && <p className="run-error">{label(run.error)}</p>}
+      <h3>{codeLabel(t, run.status) + " · " + run.id}</h3>
+      <p className="run-time">{t.runs.startedAt} <Timestamp value={run.startedAt} />{run.finishedAt && <> · {t.runs.finishedAt} <Timestamp value={run.finishedAt} /></>}</p>
+      <p className="run-counts">{t.runs.counts(run.scanned, run.recovered.length, run.duplicates)}</p>
+      {run.error && <p className="run-error">{codeLabel(t, run.error)}</p>}
       {run.recovered.length > 0 && (
-        <Table headings={["Entry ID", "Change", "Source", "Top-up ID", "Run ID", "Created", "Operator payment ID"]}
+        <Table headings={t.headings.recovered}
           rows={run.recovered.map((item) => {
-            const { key, cells } = entryRow(item);
+            const { key, cells } = entryRow(item, t, lang);
             return { key, cells: [...cells, <Reference id={item.paymentId} />] };
           })} />
       )}
       {run.discrepancies.map((issue) => (
-        <p key={issue.id} className="run-issue">{[issue.reason, issue.shopRef || issue.paymentId, issue.createdAt].filter(Boolean).join(" · ")}</p>
+        <p key={issue.id} className="run-issue">{[codeLabel(t, issue.reason, raw), issue.shopRef || issue.paymentId, issue.createdAt].filter(Boolean).join(" · ")}</p>
       ))}
     </article>
   );
@@ -28,7 +33,8 @@ function RunDetails({ run }: { run: Run }) {
 interface Props { history?: RunList; request: Request; refresh: () => Promise<void> }
 
 export function RunsView({ history, request, refresh }: Props) {
-  const [feedback, setFeedback] = useState("");
+  const { t } = useLang();
+  const [feedback, setFeedback] = useSay();
   const [starting, setStarting] = useState(false);
   const runs = history?.runs;
   const hidden = history ? history.totalRuns - history.runs.length : 0;
@@ -37,10 +43,12 @@ export function RunsView({ history, request, refresh }: Props) {
     setStarting(true);
     try {
       const { ok, data } = await request<{ id: string }>("/api/reconciliations", {});
-      setFeedback(ok ? "Run started · " + data.id : label(data.error) + (data.id ? " · " + data.id : ""));
+      setFeedback(ok
+        ? (t) => t.runs.started(data.id ?? "")
+        : (t) => codeLabel(t, data.error) + (data.id ? " · " + data.id : ""));
       await refresh();
     } catch {
-      setFeedback("Could not confirm reconciliation started. Check the run history.");
+      setFeedback((t) => t.runs.startUnconfirmed);
     } finally {
       setStarting(false);
     }
@@ -49,26 +57,25 @@ export function RunsView({ history, request, refresh }: Props) {
   return (
     <>
       <div className="office-intro">
-        <h1 className="section-title">Reconciliation</h1>
-        <p>Credits recovered from the payment operator, and notifications the shop refused.</p>
+        <h1 className="section-title">{t.runs.title}</h1>
+        <p>{t.runs.intro}</p>
       </div>
       <section className="panel">
-        <h2>Rejected notifications</h2>
-        <Table id="notification-issues" headings={["Reason", "Top-up ID", "Operator payment ID", "Received"]}
+        <h2>{t.runs.rejectedTitle}</h2>
+        <Table id="notification-issues" headings={t.headings.notificationIssues}
           rows={history?.notificationIssues.map((item) => ({
             key: item.id,
-            cells: [label(item.reason), <Reference id={item.shopRef} />, <Reference id={item.paymentId} />, <Timestamp value={item.createdAt} />],
+            cells: [codeLabel(t, item.reason), <Reference id={item.shopRef} />, <Reference id={item.paymentId} />, <Timestamp value={item.createdAt} />],
           }))} />
       </section>
       <section className="panel">
         <div className="panel-head">
-          <h2>Reconciliation runs</h2>
-          <button id="reconcile" disabled={starting} onClick={reconcile}>Start reconciliation</button>
+          <h2>{t.runs.runsTitle}</h2>
+          <button id="reconcile" disabled={starting} onClick={reconcile}>{t.runs.start}</button>
         </div>
-        <Feedback id="run-feedback">{feedback}</Feedback>
-        <p id="runs-note">{hidden > 0 ? "Showing " + runs?.length + " of " + history?.totalRuns +
-          " runs: the latest, plus recent ones that recovered credits or had problems." : ""}</p>
-        <div id="runs">{runs && (runs.length ? runs.map((run) => <RunDetails key={run.id} run={run} />) : <p className="empty-note">No runs yet.</p>)}</div>
+        <Feedback id="run-feedback" say={feedback} />
+        <p id="runs-note">{history && hidden > 0 ? t.runs.note(history.runs.length, history.totalRuns) : ""}</p>
+        <div id="runs">{runs && (runs.length ? runs.map((run) => <RunDetails key={run.id} run={run} />) : <p className="empty-note">{t.runs.none}</p>)}</div>
       </section>
     </>
   );
