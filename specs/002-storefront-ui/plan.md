@@ -4,17 +4,18 @@
 
 ## Architecture
 
-The change is frontend only, under `frontend/**`, plus a new browser test file. No Java, schema, seed or HTTP contract changes. The page logic of 001 (`App.tsx` session handling, `intents.ts`, `api.ts`, the pay and top-up flows in `AccountView.tsx`) stays as it is. Only markup structure, styling and the presentational components around it change.
+The change is frontend only, under `frontend/**`, plus a new browser test file. No Java, schema, seed or HTTP contract changes. The page logic of 001 (`App.tsx` session handling, apart from clearing the catalog filters on sign-out, `intents.ts`, `api.ts`, the pay and top-up flows in `AccountView.tsx`) stays as it is. Only markup structure, styling and the presentational components around it change.
 
 ### Shop modules
 
 | File | Role |
 |---|---|
-| `shop/src/catalog.ts` (new) | Mock data. `PRODUCTS`, a readonly list of at least 10 products: `id`, `name`, `category`, `priceCents`, `rating`, `reviews`, `spec`, `art` (an illustration key) and `tint`. `CATEGORIES`, derived from it. `SEED_PRODUCTS`, which maps the three seed order IDs to fixed product IDs priced at $80.00. `productForOrder(orderId)` returns the seed product, or for any other ID `PRODUCTS[fnv1a(orderId) % PRODUCTS.length]`. `filterProducts(list, query, category)` matches the name case-insensitively after trimming and filters by category. Pure, with no DOM. |
-| `shop/src/catalog.test.ts` (new) | Vitest for AC-4 and the filter half of AC-2. |
+| `shop/src/catalog.ts` (new) | Mock data. `PRODUCTS`, a readonly list of at least 10 products: `id`, `name`, `category`, `priceCents`, `rating`, `reviews`, `spec`, `art` (an illustration key) and `tint`. `CATEGORIES`, derived from it. `SEED_PRODUCTS`, which maps the three seed order IDs to fixed product IDs priced at $80.00. `productForOrder(orderId)` returns the seed product, or for any other ID `PRODUCTS[fnv1a(orderId) % PRODUCTS.length]`. `filterProducts(list, query, category)` matches the name case-insensitively after trimming and filters by category. `FEATURED` names the hero product and its pitch. Seed and featured mappings are checked when the module loads. Lookups use `Object.hasOwn`, so no ID can hit a prototype key. Pure, with no DOM. |
+| `shop/src/catalog.test.ts` (new) | Vitest for AC-4, including prototype-key IDs, the filter half of AC-2 and the featured product. |
 | `shop/src/art.tsx` (new) | `<ProductArt kind tint />`: inline SVG line illustrations (headphones, keyboard, speaker, watch, earbuds, mouse, webcam, charger, lamp, controller), `aria-hidden`, drawn with `currentColor` on a tinted tile. |
-| `shop/src/Storefront.tsx` (new) | Header search state is lifted into `App`. Renders the category nav, a hero that features one product, and the catalog grid with the wishlist toggles and the empty state. Wishlist IDs are kept in `sessionStorage` under `shop-wishlist`. |
-| `shop/src/App.tsx` | New layout shell. For visitors and shoppers: header (brand, search, `#wallet-chip`, `#identity`, `#sign-out`), storefront, then the account area or the sign-in panel. For admin: a back-office header (brand, "Back office", `#identity`, `#sign-out`) and only `#operator`. Session logic unchanged. |
+| `shop/src/Storefront.tsx` (new) | The search query and category live in `App` and are cleared on sign-out. Storefront renders the category nav, a hero that features one product, and the catalog grid with the wishlist toggles and the empty state. Wishlist IDs are kept in `sessionStorage` under `shop-wishlist`, deliberately for the whole tab, and a failed write keeps the toggle working in memory. Clear filters moves focus to the search field. |
+| `shop/src/Layout.tsx` (new) | Presentational `SiteHeader` (storefront or back-office variant), `SignInPanel`, `SiteFooter` and `BrandMark`. `#wallet-chip` renders only once a shopper's account has loaded. |
+| `shop/src/App.tsx` | Session, polling and page state, plus composition. For visitors and shoppers: header (brand, search, `#wallet-chip`, `#identity`, `#sign-out`), storefront, then the account area or the sign-in panel. For admin: a back-office header (brand, "Back office", `#identity`, `#sign-out`) and only `#operator`. Session logic is unchanged except that sign-out clears the catalog filters. |
 | `shop/src/AccountView.tsx` | Two-column layout: orders on the left as product rows, wallet panel on the right with `#balance`, the Add funds form and quick amounts ($25, $50, $100), then the full-width top-ups, attempts and history. Flows and texts unchanged. |
 | `shop/src/RunsView.tsx` | Back-office styling and a run summary layout. Texts tested by 001 unchanged. |
 | `shop/src/components.tsx` | `Table` keeps its explicit roles and `data-label` cards on narrow screens. Adds an `empty` prop for custom empty states. |
@@ -92,6 +93,9 @@ Concept: a store whose visual signature is product line art on tinted tiles, lik
 | `--brand` | `#0B5D57` (deep circuit teal) | Primary buttons, links, focus ring |
 | `--signal` | `#FFB81C` (LED amber) | Background only, always with `--ink` text: price tags, wishlist active, header wallet chip |
 | `--line` | `#D6DCE3` | Borders |
+| `--line-strong`, `--line-field`, `--line-on-dark` | `#9AA7B5`, `#77859A`, `#5B6878` | Hover and empty-state borders, input borders, borders on the dark header |
+| `--brand-wash` | `#E4EFEE` | Hover background of secondary buttons |
+| `--danger` | `#8C2B1E` | Error and failed-status text |
 | Tints | `#DCEBEA`, `#E6E2F3`, `#F6E7D6`, `#DDE7F5`, `#EEDFE4` | Art tiles, one per product |
 | Status | Existing 001 pairs (green, red, amber), kept at AA contrast |
 
@@ -103,7 +107,7 @@ Layout (desktop):
 ┌ header (ink): Northwire ▸ [ Search products ] ......... [ $100.00 store credit ] shopper · Sign out
 ├ category pills: All · Audio · Keyboards · Smart home · Wearables · Accessories
 ├ hero: featured product art (large tile) | name, one-line pitch, price, rating
-├ "Shop the range" grid: 4 columns → 2 → 1, art tile, name, spec, rating, price, wishlist
+├ "Shop the range" grid: auto-fill columns at least 14rem wide, two columns below 36rem, art tile, name, spec, rating, price, wishlist
 ├ account (signed in)
 │   ┌ Your orders (product rows, Pay) ───────────┐ ┌ Store credit ───────────┐
 │   │                                             │ │ #balance  [25][50][100] │
@@ -123,12 +127,13 @@ New tests are titled with a `002` prefix, such as "002 AC-4", so they never coll
 
 | AC | Evidence |
 |---|---|
-| AC-4 | `catalog.test.ts`: seed IDs give their fixed products, and 200 random UUIDs are stable over two calls and always in range. |
-| AC-2 | `catalog.test.ts` for the filter function, plus `browser/storefront.spec.js` for the empty state and its clear control. |
-| AC-1, AC-3, AC-6, AC-8, AC-10, AC-11 | New `browser/storefront.spec.js`, read only. It makes no top-up, payment, reconciliation or mode change, and tolerates any account state, because it shares the Compose database with `flows.spec.js`, whose first test needs a fresh shopper. With `workers: 1`, files run in alphabetical order, so `flows` runs first. The new file must keep that and never mutate state. AC-3 runs signed out, where no polling happens. AC-8 records requests for both pages. AC-11 checks the focus outline style on a tabbed control, `aria-hidden` on every `svg`, and computed `animation-name: none` under emulated reduced motion. |
-| AC-5 | `storefront.spec.js`, signed in as `other`: its seed order row shows the mapped product name and an art `svg`. The header chip equals `#balance`. |
+| AC-4 | `catalog.test.ts`: seed IDs give their fixed products, 200 random UUIDs are stable over two calls and always in range, and prototype keys such as `constructor` map to a product. |
+| AC-2 | `catalog.test.ts` for the filter function, plus `browser/storefront.spec.js` for the empty state, its clear control and focus returning to the search field. |
+| AC-1, AC-3, AC-6, AC-8, AC-10, AC-11 | New `browser/storefront.spec.js`, read only. It makes no top-up, payment, reconciliation or mode change, and tolerates any account state, because it shares the Compose database with `flows.spec.js`, whose first test needs a fresh shopper. With `workers: 1`, files run in alphabetical order, so `flows` runs first. AC-3 runs signed out, where no polling happens. AC-8 records requests for both pages, signed out and signed in. AC-11 focuses the pills, a wishlist toggle, a quick amount, Add funds and a Pay button and checks their outline, checks `aria-hidden` on every `svg`, and checks under reduced motion that the hero has no animation and operator buttons have no transition. |
+| AC-5 | `storefront.spec.js`, signed in as `other`: its seed order row shows the mapped product name and an art `svg`, the order's own price from `/api/account` and no catalog price tag. The header chip equals `#balance`. |
 | AC-7 | Run `npm test`, `npm run build`, `mvn verify` (with PostgreSQL) and `npm run test:compose` unchanged. |
-| AC-9 | 001's phone test already covers overflow for shopper and admin. `storefront.spec.js` adds a signed-out 375 px check of `html`. |
+| AC-9 | `storefront.spec.js` checks at 375 px that neither `html` nor any element outside an internally scrolling table passes the viewport edge: signed out, as a shopper, as admin and on the operator page. 001's phone test also still runs. |
+| Edge cases | States the shared database cannot produce safely (no orders, an unknown order status, a $1,234,567.89 balance, an unpaid order for the Pay focus check) come from `routeAccount`: the browser passes the real `GET /api/account` through, edits the JSON and changes nothing on the server. FR-1's filter reset on sign-out has its own test. |
 
 ## Trade-offs
 
@@ -140,4 +145,5 @@ New tests are titled with a `002` prefix, such as "002 AC-4", so they never coll
 
 - 2026-12-23 · Created.
 - 2026-12-23 · As built: on screens 60rem and narrower the wallet panel sits above the orders, and below 36rem the catalog has two columns. The operator page renders "Refresh payments" only once signed in; before, it sat in the hidden controls, so nothing visible changes. The admin footer omits the catalog notice.
+- 2026-12-23 · Review rounds 1–3 of the code: a catalog lookup could crash the page on prototype keys, the wishlist write was unguarded, filters now clear on sign-out, large balances fit the wallet, the layout moved into `Layout.tsx`, colour tokens were added, and the edge-case tests use routed account data.
 - 2026-12-23 · First review: listed every 001 test contract, including substring name matching, order-row buttons, verbatim texts and admin articles. The admin view has no storefront, `storefront.spec.js` is read only, and the signal colour is used only as a background.

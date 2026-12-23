@@ -20,7 +20,7 @@ Open [Shop](http://localhost:8080) and [operator demo](http://localhost:8081/dem
 |---|---|
 | `shop`, `operator` | The two Spring Boot services, Java 25 |
 | `common` | What both services share: settings, transactions, strict JSON, signatures |
-| `frontend` | The React and TypeScript pages, built into the service jars |
+| `frontend` | The React and TypeScript pages, built into the service jars: the Northwire storefront with its mock product catalog, and the Ledgerline sandbox page of the mock operator ([spec 002](specs/002-storefront-ui/spec.md)) |
 | `acceptance` | Scenarios that run both packaged services against PostgreSQL |
 | `browser` | Playwright tests of the pages in a Compose project of their own |
 
@@ -51,7 +51,7 @@ mvn verify
 
 `mvn verify` runs the unit tests, packages the services and runs the scenarios. The scenarios and the operator's contract tests need RECON_TEST_DATABASE_URL and TEST_OPERATOR_DATABASE_URL pointing to a disposable PostgreSQL server, and **are skipped without them**. Each scenario creates and drops its own databases, so the role needs CREATEDB. Four scenarios run at once, so allow 400 connections.
 
-Docker must be running for the browser suite. It creates and removes a separate Compose project, stops and restarts only its own shop container and leaves the demo untouched.
+Docker must be running for the browser suite. It creates and removes a separate Compose project, stops and restarts only its own shop container and leaves the demo untouched. `flows.spec.js` covers the payment requirements of spec 001. `storefront.spec.js` covers the storefront of spec 002 and changes no data.
 
 ```sh
 cd browser
