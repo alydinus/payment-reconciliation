@@ -1,6 +1,6 @@
 # 004 · Implementation checklist
 
-Approved 2026-12-23. [Spec](spec.md) and [plan](plan.md) govern every task. No task changes production code (spec NFR-1) or an existing assertion (NFR-2). Reviews run per batch: batch A is T-01 to T-04, batch B is T-05 to T-08, and each batch gets at least three rounds. Then T-09 gets one documentation round, and the feature gets a final round.
+Approved 2026-12-23. [Spec](spec.md) and [plan](plan.md) govern every task. No task changes production code (spec NFR-1) or an existing assertion (NFR-2). Reviews run per batch, grouped by area: batch A is the Java and CI work (T-01, T-03, T-04, T-07), batch B is the page and browser work (T-02, T-05, T-06, T-08, T-11), and each batch gets at least three rounds. Then T-09 gets one documentation round, and the feature gets a final round.
 
 ## Batch A
 
