@@ -55,10 +55,10 @@ Redesign both pages so the shop looks and feels like a real electronics store an
 | AC-5 | The shopper signed in | The account loads | Each order row shows a product name and illustration plus the order's real price, status and full ID in its text (displayed shortened). The balance shows in the header and in the wallet panel. | FR-1, FR-4, FR-6 |
 | AC-6 | The wallet panel | The shopper presses a quick amount | The amount field holds that value and no top-up starts until Add funds is pressed. | FR-5 |
 | AC-7 | The full suites of 001 | They run against the redesigned pages | All pass unchanged. | NFR-1 |
-| AC-10 | Admin signed in to the shop, and the operator page | The pages render | The admin page shows no catalog, search, wallet summary or product art. The operator page shows the Ledgerline brand and status counts that match its records. | FR-8, FR-9 |
-| AC-11 | Either page | A keyboard user tabs through it, and reduced motion is set | Every focused control shows a visible focus ring. All illustrations are hidden from assistive technology. No animation runs. | NFR-4 |
 | AC-8 | Both built pages, shop and operator | Their HTML and network requests are inspected | Each loads one script and one stylesheet from its own origin and nothing else. | NFR-2 |
 | AC-9 | A 375 px wide viewport, shopper and admin | The pages render | No overflow on the page or tables. Pay buttons are inside the viewport. | NFR-3 |
+| AC-10 | Admin signed in to the shop, and the operator page | The pages render | The admin page shows no catalog, search, wallet summary or product art. The operator page shows the Ledgerline brand and status counts that match its records. | FR-8, FR-9 |
+| AC-11 | Either page | A keyboard user tabs through it, and reduced motion is set | Every focused control shows a visible focus ring. All illustrations are hidden from assistive technology. No animation runs. | NFR-4 |
 
 ## Edge cases
 
