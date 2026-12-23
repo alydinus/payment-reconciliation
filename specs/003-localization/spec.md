@@ -85,3 +85,4 @@ Both pages, the Northwire shop and the Ledgerline operator sandbox, show hardcod
 - 2026-12-23 · Created.
 - 2026-12-23 · First review: the per-site code fallback, an AC-2 limited to signed out, plural cases named, AC-4 exempts the code maps, AC-5 compares named fields, and digit grouping is an assumption.
 - 2026-12-23 · Implementation review round 2: AC-3 is narrowed to a throwing `localStorage`. Fully blocked site storage also breaks 001's `sessionStorage` session code, which this spec does not change.
+- 2026-12-23 · Final review: AC-5's paid and insufficient-funds wording is proven by unit tests (see plan, Test strategy). The browser proves Russian payment feedback with the order-not-found reply.

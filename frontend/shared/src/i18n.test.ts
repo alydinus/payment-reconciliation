@@ -93,6 +93,7 @@ describe("plural", () => {
     [5, "products"],
     [11, "products"],
     [21, "products"],
+    [22, "products"],
   ])("003 FR-7 | en %i -> %s", (count, form) => {
     expect(plural("en", count, en)).toBe(form);
   });

@@ -367,12 +367,17 @@ test.describe("Russian by default", () => {
       // A click in script, so the switch itself does not move the focus. From here on the only
       // requests allowed are the page's own polling: the switch must not send or write anything.
       const afterSwitch = recordRequests(page);
+      // Unsent form input stays across the switch (FR-2); the request check below proves filling sent nothing.
+      await amount.fill("12,50");
+      await handle.focus();
+      expect(await handle.evaluate((node) => node === document.activeElement)).toBe(true);
       await page.evaluate(() => document.querySelector('.lang-switch button[lang="en"]').click());
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await expect(page.locator("#identity")).toHaveText("Signed in as shopper");
       await expect(page.locator("#order-feedback")).toHaveText("Order not found.");
       await expect(page.locator("#top-up-feedback")).toHaveText("Top-up of " + usd(1250) + " is confirmed.");
       await expect(page.locator("#orders th").first()).toHaveText("Item");
+      await expect(page.getByLabel("Amount (USD)")).toHaveValue("12,50");
       await expect(fakeRow.getByRole("button", { name: "Pay " + usd(8000) })).toBeVisible();
       // The shop polls the account every 1 s (App.tsx), so 2 s covers two polls: over them the
       // button stays the same node, still focused, now in English.
@@ -430,13 +435,33 @@ test.describe("Russian by default", () => {
     await categories.getByRole("button", { name: "Аксессуары", exact: true }).click();
     await expect(count).toHaveText("4 товара в категории «Аксессуары»");
     await audio.click();
+    // A saved wishlist item must stay saved across the switch (FR-2).
+    const wish = products.first().locator("button.wish");
+    await expect(wish).toHaveAttribute("aria-pressed", "false");
+    await wish.click();
+    await expect(wish).toHaveAttribute("aria-pressed", "true");
 
     await langButton(page, "EN").click();
-    const english = page.getByRole("navigation", { name: "Categories" }).getByRole("button", { name: "Audio", exact: true });
+    const englishCategories = page.getByRole("navigation", { name: "Categories" });
+    const english = englishCategories.getByRole("button", { name: "Audio", exact: true });
     await expect(english).toHaveAttribute("aria-pressed", "true");
     await expect(products).toHaveCount(2);
     await expect(count).toHaveText("2 products in Audio");
     await expect(products.locator(".product-category").first()).toHaveText("Audio");
+    await expect(wish).toHaveAttribute("aria-pressed", "true");
+
+    // The search text stays across a switch, and the count follows it in the new language (FR-2).
+    await englishCategories.getByRole("button", { name: "All", exact: true }).click();
+    await langButton(page, "RU").click();
+    await expectRussianShop(page);
+    await search.fill("Arc");
+    await expect(products).toHaveCount(1);
+    await expect(count).toHaveText("1 товар");
+    await langButton(page, "EN").click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("searchbox", { name: "Search products" })).toHaveValue("Arc");
+    await expect(products).toHaveCount(1);
+    await expect(count).toHaveText("1 product");
   });
 
   test("003 AC-8 | reconciliation and the operator page in Russian send the same values to the server", async ({ page, browser, playwright }) => {
@@ -451,6 +476,9 @@ test.describe("Russian by default", () => {
       await expect(paymentRow(page, id).locator(".status")).toHaveText("в обработке");
 
       await signInOperatorRu(operator);
+      // The switcher stays for a signed-in operator (FR-2).
+      await expect(switcher(operator)).toBeVisible();
+      await expect(langButton(operator, "RU")).toHaveAttribute("aria-pressed", "true");
       await expect(operator.locator(".kpi dt")).toHaveText(["Все платежи", "Ожидают", "Подтверждены", "Отклонены"]);
       await expect(operator.locator("#records th")).toHaveText([
         "Номер в магазине", "ID платежа", "Сумма", "Статус", "Доставка", "Обновлено (UTC)",
@@ -492,6 +520,9 @@ test.describe("Russian by default", () => {
       expect(await currentMode(mock)).toBe("manual");
 
       await signInRu(admin, "admin");
+      // The switcher stays for a signed-in admin in the shop (FR-2).
+      await expect(switcher(admin)).toBeVisible();
+      await expect(langButton(admin, "RU")).toHaveAttribute("aria-pressed", "true");
       await expect(admin.locator(".office-intro h1")).toHaveText("Сверка");
       await expect(admin.locator(".office-tag")).toHaveText("Бэк-офис");
       const started = admin.waitForResponse((response) =>
