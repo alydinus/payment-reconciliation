@@ -3,7 +3,14 @@
  * knows orders by ID and amount, never by product. Each order is shown as a
  * product through a deterministic mapping, so the same order always looks
  * the same.
+ *
+ * The English name, spec and category are the stable API: the English
+ * category name is the category's key in both languages. Russian text lives
+ * in separate maps and is read through productName, productSpec and
+ * categoryName.
  */
+
+import type { Lang } from "../../shared/src/i18n";
 
 export type ArtKind =
   | "headphones"
@@ -63,6 +70,46 @@ for (const [orderId, productId] of Object.entries(SEED_PRODUCTS)) {
   }
 }
 
+/** Russian names keep the fictional brand part; only the product type is translated. */
+export const PRODUCT_TEXT_RU: Readonly<Record<string, { readonly name: string; readonly spec: string }>> = {
+  "arc-studio": { name: "Наушники Arc Studio", spec: "Закрытые · драйверы 40 мм · 38 ч работы" },
+  "keyline-75": { name: "Клавиатура Keyline 75", spec: "Раскладка 75% · горячая замена · алюминиевый корпус" },
+  "halo-mini": { name: "Умная колонка Halo Mini", spec: "Звук 360° · голосовое управление · Wi-Fi 6" },
+  "pulse-s2": { name: "Часы Pulse S2", spec: "AMOLED · GPS · 7 дней работы" },
+  "drift-buds": { name: "Беспроводные наушники Drift", spec: "ANC · IPX4 · кейс с беспроводной зарядкой" },
+  "glide-pro": { name: "Мышь Glide Pro", spec: "Сенсор 26K DPI · 58 г · USB-C" },
+  "frame-4k": { name: "Веб-камера Frame 4K", spec: "4K30 · два микрофона · шторка приватности" },
+  "volt-65": { name: "Зарядное устройство Volt 65 Вт", spec: "GaN · три порта · складная вилка" },
+  "lumen-desk": { name: "Настольная лампа Lumen", spec: "Регулируемый белый свет · приложение и голос" },
+  "nova-pad": { name: "Беспроводной контроллер Nova", spec: "Стики на эффекте Холла · 30 ч работы" },
+};
+
+/** Russian category names, keyed by the English category name. */
+export const CATEGORY_NAMES_RU: Readonly<Record<string, string>> = {
+  Audio: "Аудио",
+  Keyboards: "Клавиатуры",
+  "Smart home": "Умный дом",
+  Wearables: "Носимые",
+  Accessories: "Аксессуары",
+};
+
+// Fail fast at module load, like the seed check, if a product or category has no Russian text.
+for (const product of PRODUCTS) {
+  if (!Object.hasOwn(PRODUCT_TEXT_RU, product.id)) {
+    throw new Error(`Product ${product.id} has no Russian text`);
+  }
+}
+for (const category of CATEGORIES) {
+  if (!Object.hasOwn(CATEGORY_NAMES_RU, category)) {
+    throw new Error(`Category ${category} has no Russian name`);
+  }
+}
+
+export const productName = (p: Product, lang: Lang): string => (lang === "ru" ? PRODUCT_TEXT_RU[p.id]!.name : p.name);
+export const productSpec = (p: Product, lang: Lang): string => (lang === "ru" ? PRODUCT_TEXT_RU[p.id]!.spec : p.spec);
+export const categoryName = (category: string, lang: Lang): string =>
+  lang === "ru" ? CATEGORY_NAMES_RU[category]! : category;
+
 /** The product the storefront hero shows, with its marketing line. */
 export const FEATURED = {
   id: "arc-studio",
@@ -79,6 +126,12 @@ export function featuredProduct(): Product {
 
 // Fail fast at module load, like the seed check, if the featured product is missing.
 featuredProduct();
+
+/** The featured pitch in each language. The English one is FEATURED.pitch. */
+export const FEATURED_PITCH: Readonly<Record<Lang, string>> = {
+  en: FEATURED.pitch,
+  ru: "Студийный звук, который не отвлекает от дел. Сложите их и забудьте о зарядке на 38 часов.",
+};
 
 /** 32-bit FNV-1a over UTF-16 code units. */
 function fnv1a(text: string): number {
@@ -106,12 +159,16 @@ export function productForOrder(orderId: string): Product {
 }
 
 /**
- * Products whose name contains the trimmed query (case-insensitive) and, when
- * a category is given, whose category matches it exactly.
+ * Products whose name as displayed in `lang` contains the trimmed query
+ * (case-insensitive) and, when a category is given, whose category matches
+ * it exactly. The category is the English key in every language.
  */
-export function filterProducts(list: readonly Product[], query: string, category: string | null): Product[] {
+export function filterProducts(
+  list: readonly Product[], query: string, category: string | null, lang: Lang = "en",
+): Product[] {
   const needle = query.trim().toLowerCase();
   return list.filter(
-    (p) => (needle === "" || p.name.toLowerCase().includes(needle)) && (category === null || p.category === category),
+    (p) => (needle === "" || productName(p, lang).toLowerCase().includes(needle)) &&
+      (category === null || p.category === category),
   );
 }
