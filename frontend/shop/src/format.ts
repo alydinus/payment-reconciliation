@@ -1,7 +1,9 @@
-import { money, parseAmount, type Lang } from "../../shared/src/i18n";
+import { money, ownValue, type Lang } from "../../shared/src/i18n";
 import type { TopUp } from "./api";
 import { MESSAGES, type Messages } from "./messages";
 
+// Components must always pass `lang`. The "en" default exists only so the 001 and 002 unit
+// tests keep their English expectations; the same holds for `signed` and `topUpMessage`.
 export const usd = (cents: number, lang: Lang = "en") => money(lang).format(cents / 100);
 export const signed = (cents: number, lang: Lang = "en") => (cents > 0 ? "+" + usd(cents, lang) : usd(cents, lang));
 export const label = (value?: string) => (value ?? "").replaceAll("_", " ");
@@ -16,12 +18,12 @@ export function sentence(value?: string) {
  * showed before 003: `label(value)` by default, or the raw code where a site passes another fallback.
  */
 export function codeLabel(t: Messages, value: string | undefined, fallback: (value?: string) => string = label): string {
-  return (value !== undefined && Object.hasOwn(t.codes, value) ? t.codes[value] : undefined) ?? fallback(value);
+  return ownValue(t.codes, value) ?? fallback(value);
 }
 
 /** An API error as feedback, falling back to the 001 `sentence(code)`. */
 export function errorSentence(t: Messages, code: string | undefined): string {
-  return (code !== undefined && Object.hasOwn(t.errors, code) ? t.errors[code] : undefined) ?? sentence(code);
+  return ownValue(t.errors, code) ?? sentence(code);
 }
 
 export function topUpMessage({ amountCents, status }: Pick<TopUp, "amountCents" | "status">, lang: Lang = "en") {
@@ -30,4 +32,4 @@ export function topUpMessage({ amountCents, status }: Pick<TopUp, "amountCents" 
 }
 
 /** Reads the amount as text, so that no fraction of a cent is ever rounded. Returns null if it is not payable. */
-export const parseCents = (amount: string): number | null => parseAmount(amount);
+export { parseAmount as parseCents } from "../../shared/src/i18n";

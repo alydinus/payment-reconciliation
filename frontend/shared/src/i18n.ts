@@ -50,6 +50,11 @@ export const wholeMoney = cached((lang) => new Intl.NumberFormat(locale(lang), {
   style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0,
 }));
 
+/** One fraction digit, as toFixed(1) showed it: "4,7" or "4.7". */
+export const oneDecimal = cached((lang) => new Intl.NumberFormat(locale(lang), {
+  minimumFractionDigits: 1, maximumFractionDigits: 1,
+}));
+
 /** A grouped integer: "1 284" or "1,284". */
 export const number = cached((lang) => new Intl.NumberFormat(locale(lang)));
 
@@ -65,6 +70,11 @@ export function plural(lang: Lang, count: number, forms: PluralForms): string {
     case "many": return forms.many ?? forms.other;
     default: return forms.other;
   }
+}
+
+/** The map's own value for the key, or undefined, so a key such as "constructor" never reads the prototype. */
+export function ownValue<V>(map: Readonly<Record<string, V>>, key: string | undefined): V | undefined {
+  return key !== undefined && Object.hasOwn(map, key) ? map[key] : undefined;
 }
 
 /**

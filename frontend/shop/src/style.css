@@ -93,6 +93,7 @@ button:disabled { cursor: default; opacity: .6; }
 .site-header-office .lang-switch { margin-left: auto; }
 /* RU and EN: a compact segmented control. The global :focus-visible ring applies unchanged. */
 .lang-switch {
+  /* Same layout as .lang-switch in operator/src/style.css: change both together. */
   display: inline-flex; flex: none; width: 4.5rem; padding: 2px; gap: 2px;
   border: 1px solid var(--line-on-dark); border-radius: .4rem; background: #222E3C;
 }

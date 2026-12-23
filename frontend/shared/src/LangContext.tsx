@@ -15,6 +15,16 @@ export interface LangValue<M> {
   t: M;
 }
 
+/** Feedback is kept as a message, not finished text, so a language switch rewords it. */
+export type Say<M> = (t: M) => string;
+
+/** Feedback state. The setter is wrapped, because React would call a bare function as an updater. */
+export function useSay<M>() {
+  const [say, setSayState] = useState<Say<M> | null>(null);
+  const setSay = useCallback((next: Say<M> | null) => setSayState(() => next), []);
+  return [say, setSay] as const;
+}
+
 const storage = () => window.localStorage;
 
 /**

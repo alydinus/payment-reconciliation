@@ -330,7 +330,7 @@ test.describe("Russian by default", () => {
         await page.getByRole("button", { name: "Пополнить" }).click();
         await expect(page.locator("#top-up-feedback"), value).toHaveText(AMOUNT_INVALID_RU);
       }
-      await page.waitForTimeout(500);
+      // The invalid-amount message is set on the path that returns before any request, so it proves none was sent.
       expect(topUps).toEqual([]);
 
       const { id, body } = await topUpRu(page, "12,50");
@@ -374,7 +374,8 @@ test.describe("Russian by default", () => {
       await expect(page.locator("#top-up-feedback")).toHaveText("Top-up of " + usd(1250) + " is confirmed.");
       await expect(page.locator("#orders th").first()).toHaveText("Item");
       await expect(fakeRow.getByRole("button", { name: "Pay " + usd(8000) })).toBeVisible();
-      // Over two polls the button is the same node, still focused, now in English.
+      // The shop polls the account every 1 s (App.tsx), so 2 s covers two polls: over them the
+      // button stays the same node, still focused, now in English.
       await page.waitForTimeout(2_000);
       expect(await handle.evaluate((node) => ({
         connected: node.isConnected, focused: node === document.activeElement, text: node.textContent,

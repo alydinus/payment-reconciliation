@@ -1,17 +1,14 @@
-import { useCallback, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useSay as useSharedSay, type Say as SharedSay } from "../../shared/src/LangContext";
 import { codeLabel } from "./format";
 import { useLang } from "./lang";
 import type { Messages } from "./messages";
 
-/** Feedback is kept as a message, not finished text, so a language switch rewords it. */
-export type Say = (t: Messages) => string;
+/** A shop feedback message; see the shared `Say`. */
+export type Say = SharedSay<Messages>;
 
-/** Feedback state. The setter is wrapped, because React would call a bare function as an updater. */
-export function useSay() {
-  const [say, setSayState] = useState<Say | null>(null);
-  const setSay = useCallback((next: Say | null) => setSayState(() => next), []);
-  return [say, setSay] as const;
-}
+/** Shop feedback state; see the shared `useSay`. */
+export const useSay = () => useSharedSay<Messages>();
 
 export function Timestamp({ value }: { value?: string }) {
   if (!value) return null;

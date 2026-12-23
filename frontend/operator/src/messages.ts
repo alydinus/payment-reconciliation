@@ -1,4 +1,4 @@
-import { plural } from "../../shared/src/i18n";
+import { ownValue, plural, type Lang } from "../../shared/src/i18n";
 import type { BaseMessages } from "../../shared/src/LangContext";
 
 /** The payment statuses with their own pill colour and KPI tile, in display order. */
@@ -153,11 +153,10 @@ export const ru: Messages = {
   },
 };
 
-// Own keys only, so a code such as "constructor" never reads the object prototype.
-const lookup = (map: Readonly<Record<string, string>>, code: string) => (Object.hasOwn(map, code) ? map[code] : undefined);
+export const MESSAGES: Readonly<Record<Lang, Messages>> = { ru, en };
 
 /** A code worded for the language, or the raw code, as the page shows it today. */
-export const codeLabel = (t: Messages, code: string) => lookup(t.codes, code) ?? code;
+export const codeLabel = (t: Messages, code: string) => ownValue(t.codes, code) ?? code;
 
 /** The error sentence for a code, or the raw code. */
-export const describeCode = (t: Messages, code: string) => lookup(t.errors, code) ?? code;
+export const describeCode = (t: Messages, code: string) => ownValue(t.errors, code) ?? code;

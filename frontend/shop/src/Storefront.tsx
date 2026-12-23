@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { number, oneDecimal } from "../../shared/src/i18n";
 import { ProductArt } from "./art";
-import { locale, number, type Lang } from "../../shared/src/i18n";
 import {
   categoryName, CATEGORIES, FEATURED_PITCH, featuredProduct, filterProducts, productName, productSpec, PRODUCTS,
   type Product,
@@ -10,11 +10,6 @@ import { useLang } from "./lang";
 
 const WISHLIST_KEY = "shop-wishlist";
 const featured = featuredProduct();
-// One fraction digit, as toFixed(1) showed it: "4.7" or "4,7".
-const ratingFormat: Readonly<Record<Lang, Intl.NumberFormat>> = {
-  ru: new Intl.NumberFormat(locale("ru"), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-  en: new Intl.NumberFormat(locale("en"), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-};
 
 /** The wishlist is a showcase feature: it stays in this tab and is never sent to the server. */
 function readWishlist(): ReadonlySet<string> {
@@ -31,7 +26,7 @@ function Rating({ product }: { product: Product }) {
   return (
     <p className="rating">
       <span aria-hidden="true">★ </span>
-      <span className="sr-only">{t.store.rated}</span>{ratingFormat[lang].format(product.rating)}
+      <span className="sr-only">{t.store.rated}</span>{oneDecimal(lang).format(product.rating)}
       <span className="sr-only">{t.store.outOf5}</span>
       <span className="rating-count"> ({number(lang).format(product.reviews)}<span className="sr-only">{t.store.reviews(product.reviews)}</span>)</span>
     </p>

@@ -49,6 +49,7 @@ body {
 /* Language switcher: a compact RU/EN segmented control. Outline is never reset here, so the
    global :focus-visible ring shows; only its colour changes to stay visible on the indigo bar. */
 .lang-switch {
+  /* Same layout as .lang-switch in shop/src/style.css: change both together. */
   display: inline-flex; flex: none; width: 4.5rem; padding: 2px; gap: 2px;
   border: 1px solid rgba(255, 255, 255, .4); border-radius: .375rem; background: var(--indigo-deep);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { LANG_KEY, money, number, parseAmount, plural, readLang, saveLang, wholeMoney } from "./i18n";
+import { LANG_KEY, money, number, oneDecimal, ownValue, parseAmount, plural, readLang, saveLang, wholeMoney } from "./i18n";
 
 const storageWith = (value: string | null) => () => ({ getItem: (_key: string) => value });
 const failing = (): never => {
@@ -64,6 +64,12 @@ describe("formatting", () => {
     expect(number("ru").format(1284)).toBe("1\u00a0284");
     expect(number("en").format(1284)).toBe("1,284");
   });
+
+  test("003 FR-7 | oneDecimal", () => {
+    expect(oneDecimal("ru").format(4.7)).toBe("4,7");
+    expect(oneDecimal("en").format(4.7)).toBe("4.7");
+    expect(oneDecimal("en").format(5)).toBe("5.0");
+  });
 });
 
 describe("plural", () => {
@@ -110,4 +116,23 @@ describe("parseAmount", () => {
       expect(parseAmount(input)).toBeNull();
     },
   );
+});
+
+describe("ownValue", () => {
+  const map: Readonly<Record<string, string>> = { paid: "оплачен" };
+
+  test("003 FR-6 | returns an own value", () => {
+    expect(ownValue(map, "paid")).toBe("оплачен");
+  });
+
+  test.each(["constructor", "toString", "__proto__", "hasOwnProperty", "missing"])(
+    "003 FR-6 | %j gives undefined",
+    (key) => {
+      expect(ownValue(map, key)).toBeUndefined();
+    },
+  );
+
+  test("003 FR-6 | an undefined key gives undefined", () => {
+    expect(ownValue(map, undefined)).toBeUndefined();
+  });
 });

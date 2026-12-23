@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { money } from "../../shared/src/i18n";
+import { useSay, type Say as SharedSay } from "../../shared/src/LangContext";
 import { LangSwitcher, useLang } from "./lang";
 import { OPERATOR_CODES, codeLabel, describeCode, type KnownStatus, type Messages } from "./messages";
 
@@ -7,8 +8,7 @@ interface Payment {
   shopRef: string; paymentId: string; amountCents: number; status: string; delivery?: string; updatedAt: string;
 }
 
-/** Feedback is kept as a message, not finished text, so a language switch rewords it. */
-type Say = (t: Messages) => string;
+type Say = SharedSay<Messages>;
 
 const describe = (error: unknown): Say => {
   const code = error instanceof Error ? error.message : String(error);
@@ -44,9 +44,7 @@ export function App() {
   const [shopRef, setShopRef] = useState("");
   const [status, setStatus] = useState("confirmed");
   const [delivery, setDelivery] = useState("immediate");
-  const [feedback, setFeedbackState] = useState<Say | null>(null);
-  // Wrapped, because React would call a bare function as a state updater.
-  const setFeedback = useCallback((say: Say | null) => setFeedbackState(() => say), []);
+  const [feedback, setFeedback] = useSay<Messages>();
   // A replay repeats the payment's existing status, so there is nothing to choose.
   const replay = delivery === "replay";
 
