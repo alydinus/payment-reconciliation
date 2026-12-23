@@ -99,6 +99,11 @@ final class Fixture implements AutoCloseable {
         shop.kill();
     }
 
+    /** What the current shop process has logged so far. */
+    String shopLog() {
+        return shop.log();
+    }
+
     @Override
     public void close() {
         processes.forEach(ServiceProcess::kill);
@@ -179,6 +184,12 @@ final class Fixture implements AutoCloseable {
         byte[] raw = Client.JSON.writeValueAsBytes(event);
         String timestamp = Long.toString(at.getEpochSecond());
         String signature = hmac(secret, timestamp + "." + new String(raw, StandardCharsets.UTF_8));
+        return client.send("POST", shopUrl + "/webhooks/operator", raw, Map.of("X-Timestamp", timestamp, "X-Signature", signature));
+    }
+
+    /** Sends raw bytes as a notification, signed with the fixture key and the given timestamp text. */
+    Client.Reply notifyRaw(Client client, byte[] raw, String timestamp) {
+        String signature = hmac(ServiceProcess.SECRET, timestamp + "." + new String(raw, StandardCharsets.UTF_8));
         return client.send("POST", shopUrl + "/webhooks/operator", raw, Map.of("X-Timestamp", timestamp, "X-Signature", signature));
     }
 
