@@ -20,6 +20,14 @@ describe("002 AC-4 | orders map to catalog products deterministically", () => {
     }
   });
 
+  test("002 AC-4 | prototype keys map to a catalog product", () => {
+    for (const orderId of ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"]) {
+      const product = productForOrder(orderId);
+      expect(PRODUCTS).toContain(product);
+      expect(productForOrder(orderId)).toBe(product);
+    }
+  });
+
   test("002 AC-4 | mapping spreads over more than one product", () => {
     const ids = new Set(Array.from({ length: 200 }, () => productForOrder(crypto.randomUUID()).id));
     expect(ids.size).toBeGreaterThan(1);

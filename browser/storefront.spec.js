@@ -4,6 +4,9 @@ import { test, expect } from "@playwright/test";
  * Spec 002 storefront checks. This file shares the Compose database with flows.spec.js,
  * which runs first and leaves any account state behind. Every test here is read only:
  * it signs in and looks, but never tops up, pays, reconciles or changes the operator.
+ * Tests that need a particular account state (no orders, an unknown status, an unpaid
+ * seed order, a large balance) rewrite the /api/account reply inside the browser with
+ * routeAccount, so they never depend on what flows.spec.js left behind.
  */
 
 const secrets = {
@@ -33,6 +36,20 @@ async function signInOperator(page) {
   await page.getByLabel("Password").fill(secrets.admin);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("#controls")).toBeVisible();
+}
+
+/**
+ * Serves the real /api/account reply with edit applied to its JSON, until the returned
+ * function is awaited. Read only: the request still reaches the shop, and nothing is written.
+ */
+async function routeAccount(page, edit) {
+  const handler = async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    return route.fulfill({ response, json: edit(await response.json()) });
+  };
+  await page.route("**/api/account", handler);
+  return () => page.unroute("**/api/account", handler);
 }
 
 /** Collects every request the page makes from now on. */
@@ -127,6 +144,8 @@ test("002 AC-2 | search and categories narrow the catalog, and an empty result c
   await empty.getByRole("button", { name: "Clear filters" }).click();
   await expect(products).toHaveCount(total);
   await expect(search).toHaveValue("");
+  // The button that had the focus is gone, so the search field takes it.
+  await expect(search).toBeFocused();
   await expect(page.getByRole("navigation", { name: "Categories" }).getByRole("button", { name: "All", exact: true }))
     .toHaveAttribute("aria-pressed", "true");
   await expect(audio).toHaveAttribute("aria-pressed", "false");
@@ -233,7 +252,7 @@ test("002 AC-8 | shop and operator pages load only their own script and styleshe
   }
 });
 
-test("002 AC-9 | the shop, signed out and signed in, and the operator page fit a 375 px phone", async ({ page, browser }, testInfo) => {
+test("002 AC-9 | the shop, signed out, as a shopper and as admin, and the operator page fit a 375 px phone", async ({ page, browser }, testInfo) => {
   await page.setViewportSize(phone);
   await page.goto("/");
   await expect(page.locator("li.product").first()).toBeVisible();
@@ -242,6 +261,16 @@ test("002 AC-9 | the shop, signed out and signed in, and the operator page fit a
   await signIn(page, "other");
   await expect(page.locator("#orders").getByRole("row").filter({ hasText: OTHER_SEED_ORDER })).toHaveCount(1);
   await expect(page.locator("#balance")).not.toBeEmpty();
+  await expectNoPageOverflow(page);
+
+  // Signing out clears the catalog filters for the next person.
+  await page.getByRole("searchbox", { name: "Search products" }).fill("lamp");
+  await page.locator("#sign-out").click();
+  await expect(page.locator("#login")).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search products" })).toHaveValue("");
+  await signIn(page, "admin");
+  await expect(page.locator("#operator")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start reconciliation" })).toBeVisible();
   await expectNoPageOverflow(page);
 
   const operator = await browser.newPage({ viewport: phone });
@@ -325,6 +354,11 @@ test("002 AC-11 | focus is visible, art is hidden from assistive technology and 
   await expectVisibleFocus(page, 6);
   await expectFocusRing(page, page.locator("li.product").first().locator("button.wish"), "wishlist button");
 
+  // Shown as unpaid in the browser only, so the Pay button exists whatever flows.spec.js did.
+  const unroute = await routeAccount(page, (account) => ({
+    ...account,
+    orders: account.orders.map((order) => (order.id === OTHER_SEED_ORDER ? { ...order, status: "unpaid" } : order)),
+  }));
   await signIn(page, "other");
   await expect(page.locator("#orders svg.art").first()).toBeVisible();
   expect(await unhiddenSvgs(page)).toEqual([]);
@@ -334,6 +368,7 @@ test("002 AC-11 | focus is visible, art is hidden from assistive technology and 
   // Focused only: the order is never paid here.
   const seededRow = page.locator("#orders").getByRole("row").filter({ hasText: OTHER_SEED_ORDER });
   await expectFocusRing(page, seededRow.getByRole("button", { name: /^Pay / }), "Pay button");
+  await unroute();
 
   const operator = await browser.newPage();
   try {
@@ -352,4 +387,41 @@ test("002 AC-11 | focus is visible, art is hidden from assistive technology and 
   } finally {
     await operator.close();
   }
+});
+
+test("002 edge cases | empty orders, unknown order status and a large balance", async ({ page }) => {
+  await signIn(page, "other");
+  await expect(page.locator("#orders").getByRole("row").filter({ hasText: OTHER_SEED_ORDER })).toHaveCount(1);
+
+  let unroute = await routeAccount(page, (account) => ({ ...account, orders: [] }));
+  const empty = page.locator("#orders .empty-note");
+  await expect(empty).toContainText("No orders yet");
+  await expect(empty.getByRole("link", { name: "Browse the catalog" })).toHaveAttribute("href", "#catalog");
+  await expect(page.locator("#orders table")).toHaveCount(0);
+  await unroute();
+
+  unroute = await routeAccount(page, (account) => ({
+    ...account,
+    balanceCents: 123456789,
+    orders: account.orders.filter((order) => order.id === OTHER_SEED_ORDER).map((order) => ({ ...order, status: "refunded" })),
+  }));
+  const row = page.locator("#orders").getByRole("row").filter({ hasText: OTHER_SEED_ORDER });
+  await expect(row.locator(".status")).toHaveText("refunded");
+  await expect(row).toContainText(OTHER_SEED_PRODUCT);
+  await expect(row.getByRole("button", { name: /^Pay / })).toHaveCount(0);
+  await expect(page.locator("#balance")).toHaveText("$1,234,567.89");
+  await expect(page.locator("#wallet-chip .wallet-chip-amount")).toHaveText("$1,234,567.89");
+  // The desktop wallet card is a 19rem column: the balance must stay inside it.
+  const fit = await page.locator("#balance").evaluate((node) => {
+    const card = node.closest(".wallet").getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    return { inside: box.left >= card.left && box.right <= card.right, scroll: node.scrollWidth, client: node.clientWidth };
+  });
+  expect(fit.inside).toBe(true);
+  expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+  await expectNoPageOverflow(page);
+  await unroute();
+
+  await expect(row.locator(".status")).not.toHaveText("refunded");
+  await expect(page.locator("#balance")).not.toHaveText("$1,234,567.89");
 });

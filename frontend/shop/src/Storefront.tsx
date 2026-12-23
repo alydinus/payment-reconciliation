@@ -50,7 +50,11 @@ export function Storefront({ query, category, onCategory, onClear }: Props) {
   function toggle(id: string) {
     const next = new Set(wishlist);
     if (!next.delete(id)) next.add(id);
-    sessionStorage.setItem(WISHLIST_KEY, JSON.stringify([...next]));
+    try {
+      sessionStorage.setItem(WISHLIST_KEY, JSON.stringify([...next]));
+    } catch {
+      // Storage can be full or blocked; the toggle still works for this page view.
+    }
     setWishlist(next);
   }
 
@@ -73,7 +77,7 @@ export function Storefront({ query, category, onCategory, onClear }: Props) {
         <div className="hero-copy">
           <p className="kicker">Featured this week</p>
           <h1 id="hero-title">{FEATURED.name}</h1>
-          <p className="hero-pitch">Studio-grade sound that disappears into your day. Fold them flat, forget the charger for a week.</p>
+          <p className="hero-pitch">Studio-grade sound that disappears into your day. Fold them flat and go 38 hours between charges.</p>
           <p className="hero-spec">{FEATURED.spec}</p>
           <div className="hero-meta">
             <span className="price-tag price-tag-large">{usd(FEATURED.priceCents)}</span>

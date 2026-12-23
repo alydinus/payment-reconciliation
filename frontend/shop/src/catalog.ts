@@ -78,8 +78,10 @@ function fnv1a(text: string): number {
  * otherwise a product picked by hashing the order ID. Deterministic.
  */
 export function productForOrder(orderId: string): Product {
-  const seeded = SEED_PRODUCTS[orderId];
-  const product = seeded !== undefined ? productById(seeded) : PRODUCTS[fnv1a(orderId) % PRODUCTS.length];
+  // Own keys only, so IDs such as "constructor" are hashed like any other.
+  const product = Object.hasOwn(SEED_PRODUCTS, orderId)
+    ? productById(SEED_PRODUCTS[orderId]!)
+    : PRODUCTS[fnv1a(orderId) % PRODUCTS.length];
   if (!product) {
     throw new Error(`No product for order ${orderId}`);
   }

@@ -34,7 +34,7 @@ const pillTone = (status: string) => (TONES.includes(status) ? status : "other")
 // Display only: tallies the records already on the page.
 function countByStatus(payments: Payment[]) {
   const counts: Record<string, number> = { pending: 0, confirmed: 0, failed: 0 };
-  for (const payment of payments) if (payment.status in counts) counts[payment.status] = (counts[payment.status] ?? 0) + 1;
+  for (const payment of payments) if (Object.hasOwn(counts, payment.status)) counts[payment.status] = (counts[payment.status] ?? 0) + 1;
   return counts;
 }
 
@@ -180,7 +180,7 @@ export function App() {
                     <tr key={payment.shopRef}>
                       <td><button type="button" className="ref" onClick={() => select(payment)}>{payment.shopRef}</button></td>
                       <td className="mono">{payment.paymentId}</td>
-                      <td className="num"><span className="usd">{usd(payment.amountCents)}</span> <span className="cents">{payment.amountCents}</span></td>
+                      <td className="num"><span className="usd">{usd(payment.amountCents)}</span> <span className="cents">{payment.amountCents}<span className="sr-only"> cents</span></span></td>
                       <td><span className={"pill pill-" + pillTone(payment.status)}>{payment.status}</span></td>
                       <td className="mono">{payment.delivery}</td><td className="mono time">{payment.updatedAt}</td>
                     </tr>

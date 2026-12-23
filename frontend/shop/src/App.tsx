@@ -21,7 +21,8 @@ export function App() {
   const latestAccount = useRef<Account>(undefined);
   const refreshVersion = useRef(0);
   const username = useRef<HTMLInputElement>(null);
-  // Catalog filters are browser-only and outlive sign-in changes.
+  const search = useRef<HTMLInputElement>(null);
+  // Catalog filters are browser-only; signing out clears them for the next person.
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
 
@@ -36,6 +37,10 @@ export function App() {
     setAccount(undefined);
     setHistory(undefined);
     setRefreshFeedback("");
+    if (!next) {
+      setQuery("");
+      setCategory(null);
+    }
   }, []);
 
   const request: Request = useCallback(async <T,>(path: string, body?: object, key?: string): Promise<Reply<T>> => {
@@ -105,6 +110,15 @@ export function App() {
     }
   }
 
+  function clearFilters() {
+    // The search field takes the focus, since the button that had it is gone.
+    flushSync(() => {
+      setQuery("");
+      setCategory(null);
+    });
+    search.current?.focus();
+  }
+
   function showResults(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     document.getElementById("catalog")?.scrollIntoView();
@@ -156,14 +170,14 @@ export function App() {
             {brand}
             <form className="search" role="search" onSubmit={showResults}>
               <label htmlFor="search" className="sr-only">Search products</label>
-              <input id="search" type="search" value={query} placeholder="Headphones, keyboards, lamps…"
+              <input ref={search} id="search" type="search" value={query} placeholder="Headphones, keyboards, lamps…"
                 autoComplete="off" onChange={(event) => setQuery(event.target.value)} />
             </form>
             <div className="header-end">
-              {shopper && (
+              {shopper && account && (
                 <p id="wallet-chip" className="wallet-chip">
                   <span className="wallet-chip-label">Store credit</span>{" "}
-                  <span className="wallet-chip-amount">{account ? usd(account.balanceCents) : ""}</span>
+                  <span className="wallet-chip-amount">{usd(account.balanceCents)}</span>
                 </p>
               )}
               {shopper && <a className="header-link" href="#account">Your orders</a>}
@@ -176,7 +190,7 @@ export function App() {
         <Feedback id="refresh-feedback">{refreshFeedback}</Feedback>
         {!admin && (
           <Storefront query={query} category={category} onCategory={setCategory}
-            onClear={() => { setQuery(""); setCategory(null); }} />
+            onClear={clearFilters} />
         )}
         <section className="signin" hidden={Boolean(role)} aria-labelledby="signin-title">
           <div className="signin-copy">

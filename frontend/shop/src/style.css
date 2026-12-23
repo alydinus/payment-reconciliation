@@ -73,7 +73,6 @@ button:disabled { cursor: default; opacity: .6; }
   background: var(--signal); color: var(--ink); font-size: .875rem;
 }
 .wallet-chip-amount { font-weight: 750; font-variant-numeric: tabular-nums; }
-.wallet-chip-amount:empty { display: none; }
 .header-link { color: #fff; font-size: .875rem; font-weight: 600; }
 .header-link:hover { color: #CFE9E6; }
 .session { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; }
@@ -196,10 +195,12 @@ main { padding-block: 1.25rem 3rem; }
 .wallet {
   display: grid; gap: .3rem; padding: 1.5rem; border-radius: var(--radius);
   background: var(--brand); color: #fff; --focus: #FFFFFF;
+  /* The balance scales with the card, so seven-figure amounts still fit the 19rem column. */
+  container-type: inline-size;
 }
 .wallet h2 { font-size: 1.25rem; }
 .wallet-caption { margin-top: .5rem; font-size: .875rem; color: #CDE5E2; }
-#balance { display: block; min-height: 2.75rem; font-family: var(--display); font-size: 2.4rem; font-weight: 750; letter-spacing: -.035em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#balance { display: block; min-height: 2.75rem; font-family: var(--display); font-size: clamp(1.4rem, 12cqi, 2.4rem); overflow-wrap: anywhere; font-weight: 750; letter-spacing: -.035em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 #top-up { display: grid; gap: .75rem; margin-top: 1rem; }
 #top-up input { border-color: #fff; }
 .quick-amounts { display: flex; flex-wrap: wrap; gap: .5rem; }
