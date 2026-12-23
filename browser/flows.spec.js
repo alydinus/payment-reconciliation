@@ -130,6 +130,9 @@ test("AC-1, AC-2, AC-4, AC-6, AC-7, AC-8 and AC-9 | shopper and operator flows",
     expect((await (await shopper.get("/api/account")).json()).topUps ?? []).toEqual([]);
 
     const normal = await topUp(page, "100.00");
+    // Checks every animation frame, so the time below measures the page and not the assertion's retry interval.
+    await page.waitForFunction((id) => [...document.querySelectorAll("#top-ups tr")]
+      .some((row) => row.textContent.includes(id) && row.textContent.includes("confirmed")), normal, { polling: "raf", timeout: 9_000 });
     await expect(paymentRow(page, normal)).toContainText("confirmed", { timeout: 9_000 });
     const visibleAt = Date.now();
     const records = await (await mock.get("/demo/payments")).json();
