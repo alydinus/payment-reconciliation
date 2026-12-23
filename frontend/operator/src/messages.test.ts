@@ -6,6 +6,15 @@ import schema from "../../../operator/src/main/resources/schema.sql?raw";
 const controllerFiles: Record<string, string> = import.meta.glob("../../../operator/src/main/java/**/DemoController.java",
   { query: "?raw", import: "default", eager: true });
 
+const operatorSources: Record<string, string> = import.meta.glob("../../../operator/src/main/java/reconciliation/operator/*.java",
+  { query: "?raw", import: "default", eager: true });
+
+/**
+ * ApiException codes the page never shows: only the shop's service API (PUT and GET /payments)
+ * throws them, and the page never calls it.
+ */
+const SHOP_API_ONLY = new Set(["invalid_cursor", "registration_conflict"]);
+
 // Maps that English leaves empty on purpose, so it keeps showing raw codes.
 const CODE_MAPS = new Set(["codes"]);
 
@@ -50,6 +59,20 @@ describe("003 operator dictionaries", () => {
       expect(codeLabel(ru, code), code).not.toBe(code);
       expect(codeLabel(en, code), code).toBe(code);
     }
+  });
+
+  test("004 AC-14 | English and Russian word every error code and the network message", () => {
+    for (const code of OPERATOR_CODES.errors) {
+      for (const t of [en, ru]) {
+        expect(Object.hasOwn(t.errors, code), code).toBe(true);
+        expect(describeCode(t, code), code).not.toBe(code);
+      }
+    }
+    for (const t of [en, ru]) {
+      expect(t.network.trim()).not.toBe("");
+      expect(t.network).not.toMatch(/fetch|JSON|token/i);
+    }
+    expect(ru.network).not.toBe(en.network);
   });
 
   test("003 FR-6 | an unknown code falls back to the raw code in both languages", () => {
@@ -141,5 +164,24 @@ describe("003 AC-4 | OPERATOR_CODES cannot drift from the server", () => {
       expect(OPERATOR_CODES.modes as readonly string[], mode).toContain(mode);
       known(mode);
     }
+  });
+});
+
+describe("004 AC-14 | OPERATOR_CODES.errors cannot drift from the operator's errors", () => {
+  const thrown = (source: string) =>
+    [...source.matchAll(/new\s+ApiException\(\s*HttpStatus\.\w+\s*,\s*"([^"]+)"\s*\)/g)].map((match) => match[1]!);
+  const codes = [...new Set(Object.values(operatorSources).flatMap(thrown))];
+
+  test("004 AC-14 | every ApiException code the operator throws is listed, apart from the shop API's own", () => {
+    expect(Object.keys(operatorSources).length).toBeGreaterThanOrEqual(5);
+    expect(codes).toEqual(expect.arrayContaining(["unauthorized", "invalid_mode", "invalid_delivery"]));
+    for (const code of codes) {
+      if (SHOP_API_ONLY.has(code)) continue;
+      expect(OPERATOR_CODES.errors as readonly string[], code).toContain(code);
+    }
+  });
+
+  test("004 AC-14 | every exempt code is still thrown, so the exemption list cannot go stale", () => {
+    for (const code of SHOP_API_ONLY) expect(codes, code).toContain(code);
   });
 });

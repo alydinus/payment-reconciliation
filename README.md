@@ -68,7 +68,9 @@ npx playwright install chromium
 npm run test:compose
 ```
 
-GitHub Actions runs all of these checks on every pull request and on pushes to main, and fails if a database test was skipped. See the handover for evidence and limitations.
+To measure coverage, run `npm run coverage` in `frontend` and `mvn verify -Pcoverage`, then `node scripts/coverage-check.mjs floor --list-uncovered --java acceptance/target/site/jacoco-aggregate/jacoco.xml --pages frontend/coverage/coverage-summary.json`. [Coverage](docs/COVERAGE.md) has the results, the floors and what is deliberately untested, and [traceability](docs/TRACEABILITY.md) maps every requirement to its tests. `node scripts/coverage-check.mjs trace` checks that map.
+
+GitHub Actions runs all of these checks on every pull request and on pushes to main, and fails if a database test was skipped, if coverage falls below its floor or if the traceability map is out of date. See the handover for evidence and limitations.
 
 For a standalone PostgreSQL test fixture, run this PowerShell example from the project root in a fresh shell. It binds a random loopback port on a disposable server. Build the pages first. The timeout test deliberately holds a lock for 25 seconds, and the periodic scan test waits about 30 seconds alongside it.
 

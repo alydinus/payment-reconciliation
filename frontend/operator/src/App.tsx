@@ -10,19 +10,38 @@ interface Payment {
 
 type Say = SharedSay<Messages>;
 
-const describe = (error: unknown): Say => {
-  const code = error instanceof Error ? error.message : String(error);
-  return (t) => describeCode(t, code);
-};
+/** A JSON error reply with its server code. */
+class ApiError extends Error {
+  constructor(readonly status: number, readonly code: string) {
+    super(code);
+  }
+}
+
+/** A lost reply, or one that is not the JSON the page expects. */
+class NetworkError extends Error {}
+
+/** Server codes are worded by code; anything else gets the network message, never the browser's or the parser's text. */
+const describe = (error: unknown): Say =>
+  error instanceof ApiError ? (t) => describeCode(t, error.code) : (t) => t.network;
+
+const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
 
 async function request<T>(url: string, payload?: object): Promise<T> {
-  const response = await fetch(url, payload && {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-  });
-  if (response.status === 204) return undefined as T;
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
-  return data;
+  let response: Response;
+  let data: unknown;
+  try {
+    response = await fetch(url, payload && {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    });
+    if (response.status === 204) return undefined as T;
+    data = await response.json();
+  } catch {
+    throw new NetworkError();
+  }
+  if (response.ok) return data as T;
+  const code = (data as { error?: unknown } | null)?.error;
+  if (typeof code !== "string") throw new NetworkError();
+  throw new ApiError(response.status, code);
 }
 
 // The statuses with their own pill colour and KPI tile, in display order.
@@ -48,6 +67,15 @@ export function App() {
   // A replay repeats the payment's existing status, so there is nothing to choose.
   const replay = delivery === "replay";
 
+  // Any 401 means the session is gone: back to the sign-in form, with the reason.
+  const fail = useCallback((error: unknown) => {
+    if (isSignedOut(error)) {
+      setSignedIn(false);
+      setPayments([]);
+    }
+    setFeedback(describe(error));
+  }, [setFeedback]);
+
   const refresh = useCallback(async () => {
     const view = await request<{ payments: Payment[]; mode: string }>("/demo/payments");
     setPayments(view.payments);
@@ -56,10 +84,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    refresh().catch((error) => {
-      if (error.message !== "unauthorized") setFeedback(describe(error));
+    // Not being signed in yet is the normal start, so it shows the form without an error.
+    refresh().catch((error: unknown) => {
+      if (!isSignedOut(error)) fail(error);
     });
-  }, [refresh, setFeedback]);
+  }, [refresh, fail]);
 
   const submit = (action: (form: HTMLFormElement) => Promise<Say | null>) => async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -68,7 +97,7 @@ export function App() {
     try {
       setFeedback(await action(form));
     } catch (error) {
-      setFeedback(describe(error));
+      fail(error);
     }
   };
 
@@ -119,7 +148,7 @@ export function App() {
             <p className="lede">{t.lede}</p>
           </div>
           {signedIn && (
-            <button id="refresh" className="btn btn-secondary" onClick={() => refresh().catch((error) => setFeedback(describe(error)))}>
+            <button id="refresh" className="btn btn-secondary" onClick={() => refresh().catch(fail)}>
               <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M16 10a6 6 0 1 1-1.76-4.24M16 4v3.5h-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>

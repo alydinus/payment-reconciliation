@@ -63,6 +63,55 @@ async function scan(admin, recovered) {
   return run;
 }
 
+/**
+ * Warms both freshly started services before the first test, whose 2-second
+ * notification-visibility check would otherwise also time cold JVM code paths.
+ * It writes nothing any test reads: it signs the shopper in and out, lets the page
+ * poll /api/account, reads the operator's records, and sends a signed notification
+ * that the shop parses in full and then rejects (400) before any database work.
+ */
+async function warmUp(browser, playwright) {
+  const page = await browser.newPage({ baseURL: process.env.SHOP_URL || "http://localhost:8080" });
+  const mock = await mockSession(playwright);
+  try {
+    for (let round = 0; round < 2; round++) {
+      await signIn(page, "shopper");
+      for (let poll = 0; poll < 3; poll++) {
+        await page.waitForResponse((response) => new URL(response.url()).pathname === "/api/account");
+      }
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await expect(page.locator("#account")).toBeHidden();
+      await mock.get("/demo/payments");
+    }
+    const secret = process.env.WEBHOOK_SECRET;
+    if (secret) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const body = JSON.stringify({
+          eventId: "warm-up", shopRef: randomUUID(), shopperRef: randomUUID(), paymentId: randomUUID(),
+          amountCents: 100, currency: "USD", status: "confirmed", updatedAt: new Date().toISOString(),
+          sequence: 1, createdAt: new Date().toISOString(), delivery: "immediate",
+        });
+        const sentAt = String(Math.floor(Date.now() / 1000));
+        await page.request.post("/webhooks/operator", {
+          data: Buffer.from(body),
+          headers: {
+            "Content-Type": "application/json",
+            "X-Timestamp": sentAt,
+            "X-Signature": createHmac("sha256", secret).update(sentAt + "." + body).digest("hex"),
+          },
+        });
+      }
+    }
+  } finally {
+    await mock.dispose();
+    await page.close();
+  }
+}
+
+test.beforeAll(async ({ browser, playwright }) => {
+  await warmUp(browser, playwright);
+});
+
 test("AC-1, AC-2, AC-4, AC-6, AC-7, AC-8 and AC-9 | shopper and operator flows", async ({ page, browser, playwright }) => {
   await signIn(page, "shopper");
   const mock = await mockSession(playwright);
@@ -81,6 +130,9 @@ test("AC-1, AC-2, AC-4, AC-6, AC-7, AC-8 and AC-9 | shopper and operator flows",
     expect((await (await shopper.get("/api/account")).json()).topUps ?? []).toEqual([]);
 
     const normal = await topUp(page, "100.00");
+    // Checks every animation frame, so the time below measures the page and not the assertion's retry interval.
+    await page.waitForFunction((id) => [...document.querySelectorAll("#top-ups tr")]
+      .some((row) => row.textContent.includes(id) && row.textContent.includes("confirmed")), normal, { polling: "raf", timeout: 9_000 });
     await expect(paymentRow(page, normal)).toContainText("confirmed", { timeout: 9_000 });
     const visibleAt = Date.now();
     const records = await (await mock.get("/demo/payments")).json();

@@ -9,7 +9,24 @@ const pages = {
 };
 
 export default defineConfig(({ mode }) => {
-  if (mode === "test") return { test: { include: ["*/src/**/*.test.ts"] } };
+  if (mode === "test") {
+    return {
+      plugins: [react()],
+      test: {
+        // Pure tests run in node. Component tests opt in with a first line `// @vitest-environment jsdom`.
+        environment: "node",
+        include: ["{shop,operator,shared}/src/**/*.test.{ts,tsx}"],
+        coverage: {
+          provider: "v8",
+          include: ["{shop,operator,shared}/src/**/*.{ts,tsx}"],
+          exclude: ["**/*.test.*"],
+          // skipFull: false, so the table lists every source file, the fully covered ones too.
+          reporter: [["text", { skipFull: false }], "html", "json-summary"],
+          reportsDirectory: "coverage",
+        },
+      },
+    };
+  }
   const page = mode === "operator" ? "operator" : "shop";
   const { base, port: [variable, fallback], paths } = pages[page];
   const target = "http://localhost:" + (loadEnv(mode, "..", variable)[variable] || fallback);
