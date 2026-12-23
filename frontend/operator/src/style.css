@@ -44,6 +44,22 @@ body {
   font-size: .8125rem; font-weight: 650;
 }
 .sandbox-note { font-weight: 500; }
+.topbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-width: 0; }
+
+/* Language switcher: a compact RU/EN segmented control. Outline is never reset here, so the
+   global :focus-visible ring shows; only its colour changes to stay visible on the indigo bar. */
+.lang-switch {
+  display: inline-flex; flex: none; width: 4.5rem; padding: 2px; gap: 2px;
+  border: 1px solid rgba(255, 255, 255, .4); border-radius: .375rem; background: var(--indigo-deep);
+}
+.lang-switch button {
+  flex: 1 1 0; min-width: 0; padding: .2rem 0; border: 0; border-radius: .25rem;
+  background: transparent; color: #D9D6F5; font-size: .8125rem; font-weight: 650; line-height: 1.4;
+  cursor: pointer; transition: background-color .15s, color .15s;
+}
+.lang-switch button:hover { color: #fff; background: rgba(255, 255, 255, .14); }
+.lang-switch button[aria-pressed="true"] { background: #fff; color: var(--indigo); }
+.lang-switch button:focus-visible { outline-color: #FFD666; }
 
 /* Page */
 .console { max-width: 76rem; margin: 0 auto; padding: 1.75rem 1rem 3rem; }
