@@ -49,7 +49,7 @@ Both pages, the Northwire shop and the Ledgerline operator sandbox, show hardcod
 |---|---|---|---|---|
 | AC-1 | A browser with no saved choice and an English browser language | A visitor opens the shop, then the operator page | Both are in Russian: `<html lang="ru">`, a Russian title, Russian headings and buttons, and RU marked selected. | FR-1, FR-2, FR-4 |
 | AC-2 | The shop in Russian | The visitor presses EN, then reloads, then opens a new tab, then presses RU | The text changes to English at once, and the switch itself sends no request (signed out, where nothing polls). It stays English after the reload and in the new tab. RU brings Russian back. | FR-2, FR-3 |
-| AC-3 | A saved value that is not `ru` or `en`, or storage that throws | The page loads | It shows Russian and stays usable. | FR-3 |
+| AC-3 | A saved value that is not `ru` or `en`, or a `localStorage` that throws | The page loads | It shows Russian and stays usable. | FR-3 |
 | AC-4 | Each language's dictionaries for both pages | The type check and unit tests run | Both languages have the same keys, apart from the server-code maps, which English leaves empty on purpose. No value is empty, and every server code listed in the plan has a Russian translation. | FR-5, FR-6, NFR-3 |
 | AC-5 | A shopper signed in, in Russian | The account loads and they press a quick amount, then add funds, then pay an order | Statuses, table headings, quick-amount names, the balance (`… $`), the top-up and payment feedback are in Russian. After a switch to English, each table has the same row count and the same IDs, and `#balance` shows the same cents. A focused Pay button stays focused, as the same element, across the switch. | FR-4 to FR-7, FR-9 |
 | AC-6 | The amount field | The shopper enters `25,50`, `25.50`, `0,001` or `10000,01` | The first two start a top-up of 2,550 cents. The others are rejected with the localized limit message. | FR-9 |
@@ -84,3 +84,4 @@ Both pages, the Northwire shop and the Ledgerline operator sandbox, show hardcod
 
 - 2026-12-23 · Created.
 - 2026-12-23 · First review: the per-site code fallback, an AC-2 limited to signed out, plural cases named, AC-4 exempts the code maps, AC-5 compares named fields, and digit grouping is an assumption.
+- 2026-12-23 · Implementation review round 2: AC-3 is narrowed to a throwing `localStorage`. Fully blocked site storage also breaks 001's `sessionStorage` session code, which this spec does not change.

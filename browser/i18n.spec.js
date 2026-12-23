@@ -320,10 +320,15 @@ test.describe("Russian by default", () => {
       await expect(page.locator("#top-up button.quick")).toHaveText([wholeRu(25), wholeRu(50), wholeRu(100)]);
       await page.locator("#top-up button.quick").first().click();
       await expect(amount).toHaveValue("25,00");
+      // A reload before each value clears the feedback, so each one shows the message on its own.
       for (const value of ["0,001", "10000,01"]) {
+        await page.reload();
+        await expect(page.locator("#identity")).toHaveText("Вы вошли как shopper");
+        await expect(amount).toHaveValue("");
+        await expect(page.locator("#top-up-feedback")).not.toHaveText(AMOUNT_INVALID_RU);
         await amount.fill(value);
         await page.getByRole("button", { name: "Пополнить" }).click();
-        await expect(page.locator("#top-up-feedback")).toHaveText(AMOUNT_INVALID_RU);
+        await expect(page.locator("#top-up-feedback"), value).toHaveText(AMOUNT_INVALID_RU);
       }
       await page.waitForTimeout(500);
       expect(topUps).toEqual([]);
@@ -359,7 +364,9 @@ test.describe("Russian by default", () => {
       expect(await handle.evaluate((node) => node === document.activeElement)).toBe(true);
       const ru = await accountSnapshot(page);
       expect(ru.tables.orders).toContain(order.id);
-      // A click in script, so the switch itself does not move the focus.
+      // A click in script, so the switch itself does not move the focus. From here on the only
+      // requests allowed are the page's own polling: the switch must not send or write anything.
+      const afterSwitch = recordRequests(page);
       await page.evaluate(() => document.querySelector('.lang-switch button[lang="en"]').click());
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await expect(page.locator("#identity")).toHaveText("Signed in as shopper");
@@ -378,6 +385,11 @@ test.describe("Russian by default", () => {
         const { balanceCents } = await (await page.request.get("/api/account")).json();
         expect(await page.locator("#balance").textContent()).toBe(usd(balanceCents));
       }).toPass({ timeout: 5_000 });
+      // page.request calls above do not appear here: they are not made by the page.
+      const polling = ["/api/account", "/api/reconciliations"];
+      expect(afterSwitch.filter((request) => request.method() !== "GET" ||
+        !polling.includes(new URL(request.url()).pathname)).map((request) => request.method() + " " + request.url()))
+        .toEqual([]);
     } finally {
       await unroute();
       await mode(mock, original);

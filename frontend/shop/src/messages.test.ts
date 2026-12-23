@@ -209,6 +209,40 @@ describe("003 FR-7 and FR-9 | Russian money and amounts", () => {
   });
 });
 
+describe("003 AC-5 | order payment text in both languages", () => {
+  const differs = (ruText: string, enText: string) => {
+    expect(ruText.trim()).not.toBe("");
+    expect(enText.trim()).not.toBe("");
+    expect(ruText).not.toBe(enText);
+  };
+
+  test("003 AC-5 | order paid", () => {
+    expect(en.feedback.orderPaid).toBe("Order paid.");
+    expect(ru.feedback.orderPaid).toBe("Заказ оплачен.");
+    differs(ru.feedback.orderPaid, en.feedback.orderPaid);
+  });
+
+  test("003 AC-5 | insufficient funds states the missing amount in each money format", () => {
+    expect(en.feedback.insufficientFunds(2050)).toBe("Insufficient funds. Add $20.50 to pay for this order.");
+    const russian = ru.feedback.insufficientFunds(2050);
+    expect(russian).toContain("20,50\u00a0$");
+    expect(russian).toContain(money("ru").format(20.5));
+    expect(russian).not.toContain("$20.50");
+    expect(russian.startsWith("Недостаточно средств.")).toBe(true);
+    differs(russian, en.feedback.insufficientFunds(2050));
+  });
+
+  test("003 AC-5 | the Pay and Retry button wording", () => {
+    expect(en.account.pay(8000)).toBe("Pay $80.00");
+    expect(en.account.retryPay).toBe("Retry payment request");
+    const pay = ru.account.pay(8000);
+    expect(pay.startsWith("Оплатить")).toBe(true);
+    expect(pay).toContain("80,00\u00a0$");
+    differs(pay, en.account.pay(8000));
+    differs(ru.account.retryPay, en.account.retryPay);
+  });
+});
+
 describe("003 contracts | Russian words the tests rely on stay unique", () => {
   const buttons = (t: Messages) => [
     t.header.signOut, t.signIn.submit, t.store.all, t.store.clearFilters, t.account.addFunds, t.account.pay(8000),

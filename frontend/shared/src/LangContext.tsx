@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { LANGS, readLang, saveLang, type Lang } from "./i18n";
 
 /** What every page dictionary must provide for the shared parts. */
@@ -31,7 +31,8 @@ export function createLang<M extends BaseMessages>(dictionaries: Readonly<Record
       setLangState(next);
     }, []);
     const t = dictionaries[lang];
-    useEffect(() => {
+    // Before paint, so the first frame never shows one language under the other's lang and title.
+    useLayoutEffect(() => {
       document.documentElement.lang = lang;
       document.title = t.title;
     }, [lang, t]);
