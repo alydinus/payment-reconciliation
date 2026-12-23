@@ -1,5 +1,14 @@
 import type { ReactNode } from "react";
-import { label } from "./format";
+import { useSay as useSharedSay, type Say as SharedSay } from "../../shared/src/LangContext";
+import { codeLabel } from "./format";
+import { useLang } from "./lang";
+import type { Messages } from "./messages";
+
+/** A shop feedback message; see the shared `Say`. */
+export type Say = SharedSay<Messages>;
+
+/** Shop feedback state; see the shared `useSay`. */
+export const useSay = () => useSharedSay<Messages>();
 
 export function Timestamp({ value }: { value?: string }) {
   if (!value) return null;
@@ -13,28 +22,43 @@ export function Reference({ id }: { id?: string }) {
 }
 
 export function Status({ value }: { value: string }) {
-  return <span className={"status status-" + value}>{label(value)}</span>;
+  const { t } = useLang();
+  return <span className={"status status-" + value}>{codeLabel(t, value)}</span>;
 }
 
-export function Feedback({ id, children }: { id: string; children: string }) {
-  return <p id={id} role="status">{children}</p>;
+/** Renders the message in the current language, or nothing. */
+export function Feedback({ id, say }: { id: string; say: Say | null }) {
+  const { t } = useLang();
+  return <p id={id} role="status">{say ? say(t) : ""}</p>;
 }
 
 export interface Row { key: string; cells: ReactNode[] }
 
-/** Phones restyle rows as cards, which hides table semantics, so the roles are explicit. */
-export function Table({ id, headings, rows }: { id?: string; headings: string[]; rows?: Row[] }) {
-  if (!rows?.length) return <div id={id}>{rows && <p>No records yet.</p>}</div>;
+interface TableProps {
+  id?: string;
+  headings: readonly string[];
+  rows?: Row[];
+  /** Shown once the rows have loaded and there are none. */
+  empty?: ReactNode;
+}
+
+/**
+ * Phones restyle rows as cards, which hides table semantics, so the roles are explicit. Cells are
+ * keyed by column index, not heading text, so a language switch never remounts them.
+ */
+export function Table({ id, headings, rows, empty }: TableProps) {
+  const { t } = useLang();
+  if (!rows?.length) return <div id={id}>{rows && (empty ?? <p className="empty-note">{t.noRecords}</p>)}</div>;
   return (
     <div id={id} className="table-wrap">
       <table role="table">
         <thead>
-          <tr role="row">{headings.map((heading) => <th key={heading} scope="col" role="columnheader">{heading}</th>)}</tr>
+          <tr role="row">{headings.map((heading, index) => <th key={index} scope="col" role="columnheader">{heading}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map(({ key, cells }) => (
             <tr key={key} role="row">
-              {cells.map((cell, index) => <td key={headings[index]} role="cell" data-label={headings[index]}>{cell}</td>)}
+              {cells.map((cell, index) => <td key={index} role="cell" data-label={headings[index]}>{cell}</td>)}
             </tr>
           ))}
         </tbody>

@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { flushSync } from "react-dom";
 import { AccountView } from "./AccountView";
 import { send, type Account, type Reply, type Request, type RunList } from "./api";
-import { Feedback } from "./components";
+import { Feedback, useSay } from "./components";
+import { SignInPanel, SiteFooter, SiteHeader } from "./Layout";
 import { RunsView } from "./RunsView";
+import { Storefront } from "./Storefront";
 
 const ROLE_KEY = "shop-role";
 
@@ -11,14 +13,18 @@ export function App() {
   const [role, setRole] = useState(() => sessionStorage.getItem(ROLE_KEY));
   const [account, setAccount] = useState<Account>();
   const [history, setHistory] = useState<RunList>();
-  const [loginFeedback, setLoginFeedback] = useState("");
-  const [refreshFeedback, setRefreshFeedback] = useState("");
+  const [loginFeedback, setLoginFeedback] = useSay();
+  const [refreshFeedback, setRefreshFeedback] = useSay();
   const [busy, setBusy] = useState(false);
+  // Catalog filters are browser-only; signing out clears them for the next person.
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
   // Replies arrive after awaits, so they are checked against the identity at that moment.
   const currentRole = useRef(role);
   const latestAccount = useRef<Account>(undefined);
   const refreshVersion = useRef(0);
   const username = useRef<HTMLInputElement>(null);
+  const search = useRef<HTMLInputElement>(null);
 
   const showRole = useCallback((next: string | null) => {
     currentRole.current = next;
@@ -30,8 +36,12 @@ export function App() {
     setRole(next);
     setAccount(undefined);
     setHistory(undefined);
-    setRefreshFeedback("");
-  }, []);
+    setRefreshFeedback(null);
+    if (!next) {
+      setQuery("");
+      setCategory(null);
+    }
+  }, [setRefreshFeedback]);
 
   const request: Request = useCallback(async <T,>(path: string, body?: object, key?: string): Promise<Reply<T>> => {
     const expected = path.startsWith("/api/") ? currentRole.current : null;
@@ -40,10 +50,10 @@ export function App() {
       (path === "/api/account" && reply.ok && (reply.data as Partial<Account>).username !== expected);
     if (expected && expected === currentRole.current && changed) {
       showRole(null);
-      setLoginFeedback("Your session changed. Sign in to continue.");
+      setLoginFeedback((t) => t.feedback.sessionChanged);
     }
     return reply;
-  }, [showRole]);
+  }, [showRole, setLoginFeedback]);
 
   const refresh = useCallback(async () => {
     const user = currentRole.current;
@@ -58,11 +68,11 @@ export function App() {
         latestAccount.current = reply.data as Account;
         setAccount(latestAccount.current);
       }
-      setRefreshFeedback("");
+      setRefreshFeedback(null);
     } catch {
-      if (version === refreshVersion.current) setRefreshFeedback("Could not refresh. Retrying shortly.");
+      if (version === refreshVersion.current) setRefreshFeedback((t) => t.feedback.refreshError);
     }
-  }, [request]);
+  }, [request, setRefreshFeedback]);
 
   useEffect(() => {
     let timer: number | undefined;
@@ -86,18 +96,32 @@ export function App() {
     try {
       const reply = await request("/login", values);
       if (!reply.ok) {
-        setLoginFeedback("Sign-in failed.");
+        setLoginFeedback((t) => t.feedback.signInFailed);
         return;
       }
       form.reset();
-      setLoginFeedback("");
+      setLoginFeedback(null);
       showRole(String(values.username));
       await refresh();
     } catch {
-      setLoginFeedback("Could not sign in. Please try again.");
+      setLoginFeedback((t) => t.feedback.signInError);
     } finally {
       setBusy(false);
     }
+  }
+
+  function clearFilters() {
+    // The search field takes the focus, since the button that had it is gone.
+    flushSync(() => {
+      setQuery("");
+      setCategory(null);
+    });
+    search.current?.focus();
+  }
+
+  function showResults(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    document.getElementById("catalog")?.scrollIntoView();
   }
 
   async function signOut() {
@@ -109,37 +133,34 @@ export function App() {
       flushSync(() => showRole(null));
       username.current?.focus();
     } catch {
-      setRefreshFeedback("Could not sign out. Please try again.");
+      setRefreshFeedback((t) => t.feedback.signOutError);
     } finally {
       setBusy(false);
     }
   }
 
   const admin = role === "admin";
+
   return (
     <>
-      <header>
-        <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">W</span> Demo Shop</a>
-        <span className="session">
-          <span id="identity">{role ? "Signed in as " + role : ""}</span>{" "}
-          <button id="sign-out" type="button" hidden={!role} disabled={busy} onClick={signOut}>Sign out</button>
-        </span>
-      </header>
-      <h1>Shop wallet</h1>
-      <form id="login" hidden={Boolean(role)} onSubmit={signIn}>
-        <label>Username <input ref={username} name="username" autoComplete="username" required /></label>
-        <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>
-        <button disabled={busy}>Sign in</button>
-        <Feedback id="login-feedback">{loginFeedback}</Feedback>
-      </form>
-      <Feedback id="refresh-feedback">{refreshFeedback}</Feedback>
-      {/* The key drops one identity's feedback and pending clicks before another one is shown. */}
-      <div id="account" hidden={!role || admin}>
-        <AccountView key={role} user={role ?? ""} account={account} latest={latestAccount} request={request} refresh={refresh} />
-      </div>
-      <div id="operator" hidden={!admin}>
-        <RunsView key={role} history={history} request={request} refresh={refresh} />
-      </div>
+      <SiteHeader role={role} busy={busy} onSignOut={signOut} account={account}
+        query={query} onQuery={setQuery} onSearch={showResults} searchRef={search} />
+      <main className={admin ? "office" : "store"}>
+        <Feedback id="refresh-feedback" say={refreshFeedback} />
+        {!admin && (
+          <Storefront query={query} category={category} onCategory={setCategory}
+            onClear={clearFilters} />
+        )}
+        <SignInPanel hidden={Boolean(role)} busy={busy} feedback={loginFeedback} onSubmit={signIn} usernameRef={username} />
+        {/* The key drops one identity's feedback and pending clicks before another one is shown. */}
+        <div id="account" hidden={!role || admin}>
+          <AccountView key={role} user={role ?? ""} account={account} latest={latestAccount} request={request} refresh={refresh} />
+        </div>
+        <div id="operator" hidden={!admin}>
+          <RunsView key={role} history={history} request={request} refresh={refresh} />
+        </div>
+      </main>
+      <SiteFooter admin={admin} />
     </>
   );
 }

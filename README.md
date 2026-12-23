@@ -20,7 +20,7 @@ Open [Shop](http://localhost:8080) and [operator demo](http://localhost:8081/dem
 |---|---|
 | `shop`, `operator` | The two Spring Boot services, Java 25 |
 | `common` | What both services share: settings, transactions, strict JSON, signatures |
-| `frontend` | The React and TypeScript pages, built into the service jars |
+| `frontend` | The React and TypeScript pages, built into the service jars: the Northwire storefront with its mock product catalog, and the Ledgerline sandbox page of the mock operator ([spec 002](specs/002-storefront-ui/spec.md)), in Russian and English ([spec 003](specs/003-localization/spec.md)). `shared` holds the language core both pages use |
 | `acceptance` | Scenarios that run both packaged services against PostgreSQL |
 | `browser` | Playwright tests of the pages in a Compose project of their own |
 
@@ -28,7 +28,15 @@ To work on a page with live reload, start the demo and run `npm ci` and then `np
 
 A database that the earlier Go version created keeps working. The schema is unchanged, so there is nothing to migrate. Rebuild with the setup script and keep the volume. See the [handover](docs/HANDOVER.md#moving-from-the-go-version).
 
+## Language
+
+Both pages open in Russian. The RU and EN buttons in the header switch the language at once, with no reload. Each page stores the choice in the browser's `localStorage` under `ui-lang`. The two pages run on different ports, so each remembers its own choice. The server is not involved: its JSON keeps English codes, and the pages translate them. Money stays in USD and follows the language's format: `80,00 $` in Russian and `$80.00` in English. The amount field accepts a dot or a comma.
+
+To add a string, add a key to the `Messages` interface and to both dictionaries in `frontend/shop/src/messages.ts` or `frontend/operator/src/messages.ts`. The type check fails if either language lacks the key.
+
 ## Demonstrate
+
+The steps use the English names. Press EN in each page's header to follow them word for word.
 
 1. Sign in as shopper, add $100 and watch pending become confirmed. The ledger shows a notification credit.
 2. Sign in as admin on the operator page and select manual mode. Start another top-up in the shop. Select its reference on the operator page and apply confirmed with withheld delivery.
@@ -51,7 +59,7 @@ mvn verify
 
 `mvn verify` runs the unit tests, packages the services and runs the scenarios. The scenarios and the operator's contract tests need RECON_TEST_DATABASE_URL and TEST_OPERATOR_DATABASE_URL pointing to a disposable PostgreSQL server, and **are skipped without them**. Each scenario creates and drops its own databases, so the role needs CREATEDB. Four scenarios run at once, so allow 400 connections.
 
-Docker must be running for the browser suite. It creates and removes a separate Compose project, stops and restarts only its own shop container and leaves the demo untouched.
+Docker must be running for the browser suite. It creates and removes a separate Compose project, stops and restarts only its own shop container and leaves the demo untouched. `flows.spec.js` covers the payment requirements of spec 001. `storefront.spec.js` covers the storefront of spec 002 and changes no data. `i18n.spec.js` covers the Russian default and the language switch of spec 003. `playwright.config.js` saves English for both pages before each test, so the 001 and 002 suites keep their English assertions. `i18n.spec.js` clears that to test Russian.
 
 ```sh
 cd browser

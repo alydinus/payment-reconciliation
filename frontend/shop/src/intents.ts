@@ -4,8 +4,6 @@ const storageKey = (user: string, intent: string) => "shop-intent:" + user + ":"
 
 export const hasIntent = (user: string, intent: string) => sessionStorage.getItem(storageKey(user, intent)) !== null;
 
-export const UNKNOWN_OUTCOME = "Could not confirm the outcome. Submit the same request to retry safely.";
-
 /**
  * Sends a mutation under a key that outlives lost replies, reloads and new sign-ins. The key is
  * dropped only once the outcome is known. Returns "unknown" if it is not, or "denied" if the
