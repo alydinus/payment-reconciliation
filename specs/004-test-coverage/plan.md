@@ -168,3 +168,12 @@ This is Node 22 with no dependencies. It has two subcommands and a test, `script
   - `describe` titles and command evidence;
   - pass-through in `run-compose.mjs`;
   - fresh-stack repeats.
+- 2026-12-23 · As built:
+  - jsdom is pinned at 26.1.0, because jsdom 27 and later need Node 22.12, and the documented minimum is Node 22. Its parse5 dependency has an `npm audit` denial-of-service advisory. It is a development dependency that parses only our own fixtures.
+  - The text coverage reporter uses `skipFull: false`, and `tsconfig.json` now also includes `frontend/test`.
+  - `report-aggregate` sees the service classes because, in the profile only, `acceptance` redeclares `shop`, `operator` and `common` as `provided`.
+  - The collector keys agents by the session ID of a first, empty dump.
+  - The real-outage `/readyz` test was dropped: terminated connections make Spring log ERROR on the failed rollback, which the clean-log rule forbids. The trigger test covers the operator's 503, and the outage paths are excluded with that reason.
+  - Exclusions are method-level and grouped by reason in `docs/COVERAGE.md`. Two lines are executed but reported as missed by JaCoCo (a probe after a throwing call).
+  - The floors were raised to the measured values: Java 93% lines and 88% branches, pages 98% lines.
+
