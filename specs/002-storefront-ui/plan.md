@@ -1,6 +1,6 @@
 # 002 · Implementation plan
 
-**Draft** · 2026-12-23 · [Requirements](spec.md)
+**Approved** · 2026-12-23 · [Requirements](spec.md)
 
 ## Architecture
 
@@ -139,4 +139,5 @@ New tests are titled with a `002` prefix, such as "002 AC-4", so they never coll
 ## Change log
 
 - 2026-12-23 · Created.
+- 2026-12-23 · As built: on screens 60rem and narrower the wallet panel sits above the orders, and below 36rem the catalog has two columns. The operator page renders "Refresh payments" only once signed in; before, it sat in the hidden controls, so nothing visible changes. The admin footer omits the catalog notice.
 - 2026-12-23 · First review: listed every 001 test contract, including substring name matching, order-row buttons, verbatim texts and admin articles. The admin view has no storefront, `storefront.spec.js` is read only, and the signal colour is used only as a background.

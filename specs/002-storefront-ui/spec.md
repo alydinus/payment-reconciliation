@@ -1,6 +1,6 @@
 # 002 · Storefront UI
 
-**Draft** · 2026-12-23 · [Requirements of the service](../001-payment-reconciliation/spec.md) · [Assignment](../../docs/TASK.md)
+**Approved** · 2026-12-23 · [Requirements of the service](../001-payment-reconciliation/spec.md) · [Assignment](../../docs/TASK.md)
 
 ## Problem and scope
 

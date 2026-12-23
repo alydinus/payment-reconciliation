@@ -173,7 +173,7 @@ export function App() {
             <div id="records">
               <table>
                 <thead>
-                  <tr><th>Shop reference</th><th>Payment ID</th><th className="num">Amount (USD cents)</th><th>Status</th><th>Delivery</th><th>Updated (UTC)</th></tr>
+                  <tr><th>Shop reference</th><th>Payment ID</th><th className="num">Amount</th><th>Status</th><th>Delivery</th><th>Updated (UTC)</th></tr>
                 </thead>
                 <tbody>
                   {payments.map((payment) => (

@@ -16,6 +16,7 @@ const phone = { width: 375, height: 812 };
 // The seeded order of "other" and the product it is always shown as.
 const OTHER_SEED_ORDER = "00000000-0000-4000-8000-000000000003";
 const OTHER_SEED_PRODUCT = "Halo Mini smart speaker";
+const usd = (cents) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 
 async function signIn(page, role) {
   if (!secrets[role]) throw new Error("Set the browser test credentials or use npm run test:compose.");
@@ -160,6 +161,12 @@ test("002 AC-5 | a seeded order shows as its product, and the header shows the b
   await expect(row.locator("svg.art")).toHaveCount(1);
   await expect(row.locator("svg.art")).toHaveAttribute("aria-hidden", "true");
   await expect(row.locator(".id").first()).toHaveAttribute("title", OTHER_SEED_ORDER);
+  // An order is billed at its own amount, never at a catalog price.
+  await expect(row.locator(".price-tag")).toHaveCount(0);
+  const { orders } = await (await page.request.get("/api/account")).json();
+  const seeded = orders.find((order) => order.id === OTHER_SEED_ORDER);
+  expect(seeded).toBeTruthy();
+  await expect(row.locator('td[data-label="Price"]')).toHaveText(usd(seeded.amountCents));
 
   const balance = page.locator("#balance");
   const chip = page.locator("#wallet-chip .wallet-chip-amount");
@@ -226,10 +233,15 @@ test("002 AC-8 | shop and operator pages load only their own script and styleshe
   }
 });
 
-test("002 AC-9 | the signed-out shop and the operator page fit a 375 px phone", async ({ page, browser }, testInfo) => {
+test("002 AC-9 | the shop, signed out and signed in, and the operator page fit a 375 px phone", async ({ page, browser }, testInfo) => {
   await page.setViewportSize(phone);
   await page.goto("/");
   await expect(page.locator("li.product").first()).toBeVisible();
+  await expectNoPageOverflow(page);
+
+  await signIn(page, "other");
+  await expect(page.locator("#orders").getByRole("row").filter({ hasText: OTHER_SEED_ORDER })).toHaveCount(1);
+  await expect(page.locator("#balance")).not.toBeEmpty();
   await expectNoPageOverflow(page);
 
   const operator = await browser.newPage({ viewport: phone });
@@ -290,6 +302,18 @@ test("002 AC-11 | focus is visible, art is hidden from assistive technology and 
       expect(focus.outline, focus.name).not.toBe("none");
     }
   };
+  // A key press first, so a scripted focus counts as keyboard focus and :focus-visible applies.
+  const expectFocusRing = async (view, locator, name) => {
+    await expect(locator).toBeVisible();
+    await view.keyboard.press("Shift");
+    await locator.focus();
+    const focus = await locator.evaluate((element) => ({
+      focused: element === document.activeElement,
+      visible: element.matches(":focus-visible"),
+      outline: getComputedStyle(element).outlineStyle,
+    }));
+    expect(focus, name).toEqual({ focused: true, visible: true, outline: expect.not.stringMatching(/^none$/) });
+  };
   const unhiddenSvgs = (view) => view.locator("svg").evaluateAll((nodes) =>
     nodes.filter((node) => node.getAttribute("aria-hidden") !== "true").map((node) => node.outerHTML.slice(0, 80)));
 
@@ -299,10 +323,17 @@ test("002 AC-11 | focus is visible, art is hidden from assistive technology and 
   expect(await page.locator(".hero-art").evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
   expect(await unhiddenSvgs(page)).toEqual([]);
   await expectVisibleFocus(page, 6);
+  await expectFocusRing(page, page.locator("li.product").first().locator("button.wish"), "wishlist button");
 
   await signIn(page, "other");
   await expect(page.locator("#orders svg.art").first()).toBeVisible();
   expect(await unhiddenSvgs(page)).toEqual([]);
+  const topUp = page.locator("#top-up");
+  await expectFocusRing(page, topUp.locator("button.quick").first(), "quick amount");
+  await expectFocusRing(page, topUp.getByRole("button", { name: "Add funds" }), "Add funds");
+  // Focused only: the order is never paid here.
+  const seededRow = page.locator("#orders").getByRole("row").filter({ hasText: OTHER_SEED_ORDER });
+  await expectFocusRing(page, seededRow.getByRole("button", { name: /^Pay / }), "Pay button");
 
   const operator = await browser.newPage();
   try {
@@ -312,6 +343,12 @@ test("002 AC-11 | focus is visible, art is hidden from assistive technology and 
     await operator.getByRole("button", { name: "Sign in" }).click();
     await expect(operator.locator("#controls")).toBeVisible();
     expect(await unhiddenSvgs(operator)).toEqual([]);
+    const button = operator.locator("#refresh");
+    await expect(button).toBeVisible();
+    await operator.emulateMedia({ reducedMotion: "no-preference" });
+    expect(await button.evaluate((node) => getComputedStyle(node).transitionDuration)).not.toBe("0s");
+    await operator.emulateMedia({ reducedMotion: "reduce" });
+    expect(await button.evaluate((node) => getComputedStyle(node).transitionDuration)).toBe("0s");
   } finally {
     await operator.close();
   }

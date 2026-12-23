@@ -209,7 +209,9 @@ export function App() {
               <li>Help centre</li>
             </ul>
           )}
-          <p>Northwire is a demo store. Catalog items are for display only, and payments run against a mock operator.</p>
+          <p>{admin
+            ? "Northwire is a demo store. Payments run against a mock operator."
+            : "Northwire is a demo store. Catalog items are for display only, and payments run against a mock operator."}</p>
         </div>
       </footer>
     </>
