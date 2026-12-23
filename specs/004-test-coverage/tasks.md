@@ -60,3 +60,18 @@ Approved 2026-12-23. [Spec](spec.md) and [plan](plan.md) govern every task. No t
 - [ ] T-10 Verify and close. AC-2, AC-5, AC-10 to AC-13.
   - Run every suite, record the durations and evidence, run the final review, and tick everything.
   - Owner: test-runner, then the reviewer. Depends on everything above.
+
+## Verification · 2026-12-23
+
+- `mvn clean verify -Pcoverage` against PostgreSQL 17: 199 Java tests, none skipped (common 72, operator 16, shop 82, acceptance 29), in 206 s. Java coverage is 93.02% of lines and 88.87% of branches. `--list-uncovered` reports nothing outside `coverage-exclusions.json`.
+- `mvn clean verify` without the profile, in random class and method order: the same counts and nothing skipped, in 270 s. No agent appears in the log and no coverage file is written (AC-2, AC-11).
+- `npm run coverage` passes 297 page tests, with 98.75% of lines over all sources. `npx vitest run --sequence.shuffle` passes as well.
+- `node --test "scripts/*.test.mjs"` passes 13 tests. `coverage-check trace` passes: 446 rows cover all 115 IDs.
+- Browser tests (AC-9):
+  - `npm run test:compose -- storefront.spec.js:<edge case> --repeat-each=10`: 10 of 10 passed.
+  - Five full `npm run test:compose` runs, each on a fresh stack: 28 of 28 each time.
+  - One earlier attempt failed before any test ran: the Docker image build got a "socket hang up" from the npm registry.
+- `git diff 70740e0` removes no assertion from an existing test file. The only removed lines are the two helper lines that the race-safe `routeAccount` replaced.
+- Credentials: the new tests use the fixture constants, plus dummy values that are sent only to the fake network. The reports contain neither.
+- **Not yet done: the review rounds** of batches A and B and the final feature review. Every subagent run stopped on the account's weekly usage limit, which resets 2026-12-25. Batch B round 1 had started and returned no findings before it stopped. T-10 stays open until the reviews have run.
+

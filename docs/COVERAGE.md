@@ -52,8 +52,9 @@ Measured on the development machine (Windows, PostgreSQL 17 in Docker), `mvn cle
 | Without `-Pcoverage` (81 tests, before spec 004) | 181 s |
 | With `-Pcoverage` (81 tests, before spec 004) | 215 s, +19% |
 | With `-Pcoverage` (199 tests) | 206 s |
+| Without `-Pcoverage`, random test order (199 tests) | 270 s |
 
-Page tests with coverage take about 24 s. Within NFR-4's limits of +40% and 60 s.
+Run times on a shared desktop vary by more than the agent's cost: the instrumented run was the faster of the last two. Page tests with coverage take about 24 s. Both are within NFR-4's limits of +40% and 60 s.
 
 ## What is not tested, and why
 
