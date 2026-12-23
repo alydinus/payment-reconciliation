@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { describe, expect, test } from "vitest";
 import { json, useFakeServer } from "../../test/fakeServer";
@@ -37,5 +37,21 @@ describe("page test tooling", () => {
     expect(first?.headers["x-shop-user"]).toBe("alice");
     expect(first?.body).toBeUndefined();
     expect(screen.getByRole("heading", { name: ru.signIn.title, hidden: true }).closest("section")?.hidden).toBe(true);
+  });
+
+  test("004 FR-2 | the entry module mounts the page into #root", async () => {
+    const root = document.createElement("div");
+    root.id = "root";
+    document.body.append(root);
+    try {
+      await import("./main");
+      const title = await within(root).findByRole("heading", { name: ru.signIn.title });
+      expect(title).toBeTruthy();
+      expect(document.documentElement.lang).toBe("ru");
+      expect(document.title).toBe(ru.title);
+      expect(server.requests).toEqual([]);
+    } finally {
+      root.remove();
+    }
   });
 });
