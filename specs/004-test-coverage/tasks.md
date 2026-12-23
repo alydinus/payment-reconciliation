@@ -45,6 +45,12 @@ Approved 2026-12-23. [Spec](spec.md) and [plan](plan.md) govern every task. No t
   - Tests: per plan AC-9.
   - Owner: implementer. Dependencies: none.
 
+- [ ] T-11 Operator page bug fixes. AC-14 (NFR-1 bug-fix rule).
+  - Files: `frontend/operator/src/{App.tsx,messages.ts,App.test.tsx,messages.test.ts}`.
+  - First, tests that fail on the current code. Then the fix.
+  - Tests: `npm test`, `npm run typecheck` and `npm run build`. Browser suites unchanged and passing at T-10.
+  - Owner: implementer. Depends on T-06.
+
 ## Close
 
 - [ ] T-09 Traceability matrix and coverage docs. FR-3, AC-4.

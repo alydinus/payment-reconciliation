@@ -71,6 +71,7 @@ These come from the assignment's mandatory list (`docs/TASK.md`, *Должен �
 | AC-11 | The new tests | Each new test file runs alone and in a shuffled order (`--sequence.shuffle` for Vitest, `-Djunit.jupiter.testmethod.order.default=random` for Java), and the new sources are searched for `sleep`/`setTimeout` used to wait for an outcome | All pass, and no outcome waits on a fixed sleep. | NFR-3 |
 | AC-12 | The Java job | It runs with and without `-Pcoverage` on the same machine, and the page tests run | The durations are recorded in `docs/COVERAGE.md`. The coverage run takes at most 40% longer, and the page tests take under 60 seconds. | NFR-4 |
 | AC-13 | Reports, logs and new tests | They are searched for the fixture credentials from `.env` and for password values | None appears outside the existing fixture constants. | NFR-5 |
+| AC-14 | The operator page, signed in, in either language | A request gets 401, a reply is lost, a reply is not JSON, or the server answers `invalid_mode` or `invalid_delivery` | After the 401, the sign-in form is shown again and the controls are hidden, with no reload. Every message is in the page's language: a lost or unreadable reply shows a translated network message, never the browser's or the parser's text, and both codes have Russian and English wording. | NFR-1 (bug fix), 003 FR-4, 003 FR-6, 001 FR-7 |
 
 ## Edge cases and failure scenarios
 
@@ -95,3 +96,4 @@ These come from the assignment's mandatory list (`docs/TASK.md`, *Должен �
 - 2026-12-23 · Created.
 - 2026-12-23 · Spec review: raw-coverage floors instead of after-exclusion ones, UF-10 for load, delay in UF-8, FR-3 covers every ID and command evidence, more page flows in FR-6, AC-9 runs fresh stacks, and AC-11 to AC-13 give the NFRs evidence.
 - 2026-12-23 · Approved by the user, floors as proposed.
+- 2026-12-23 · Bug fix under NFR-1: T-06's component tests found that the operator page stays on its controls after a 401, shows two server codes untranslated and shows raw browser or parser text for a lost or non-JSON reply. AC-14 was added, and T-11 fixes it test-first.
