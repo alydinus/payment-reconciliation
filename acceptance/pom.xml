@@ -38,6 +38,13 @@
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- The harness collects the services' coverage data. Only used when the coverage profile is on. -->
+    <dependency>
+      <groupId>org.jacoco</groupId>
+      <artifactId>org.jacoco.core</artifactId>
+      <version>${jacoco.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
@@ -55,4 +62,91 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>coverage</id>
+      <!--
+        report-aggregate reads execution data from test-scope dependencies but classes only from compile, runtime
+        and provided ones. Provided keeps the classpath of the tests as it is and lets the report see the classes.
+      -->
+      <dependencies>
+        <dependency>
+          <groupId>reconciliation</groupId>
+          <artifactId>shop</artifactId>
+          <version>${project.version}</version>
+          <type>pom</type>
+          <scope>provided</scope>
+          <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
+        </dependency>
+        <dependency>
+          <groupId>reconciliation</groupId>
+          <artifactId>operator</artifactId>
+          <version>${project.version}</version>
+          <type>pom</type>
+          <scope>provided</scope>
+          <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
+        </dependency>
+        <dependency>
+          <groupId>reconciliation</groupId>
+          <artifactId>common</artifactId>
+          <scope>provided</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>copy-coverage-agent</id>
+                <phase>pre-integration-test</phase>
+                <goals><goal>copy</goal></goals>
+                <configuration>
+                  <artifactItems>
+                    <artifactItem>
+                      <groupId>org.jacoco</groupId>
+                      <artifactId>org.jacoco.agent</artifactId>
+                      <version>${jacoco.version}</version>
+                      <classifier>runtime</classifier>
+                      <outputDirectory>${project.build.directory}/jacoco</outputDirectory>
+                      <destFileName>jacocoagent.jar</destFileName>
+                    </artifactItem>
+                  </artifactItems>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <configuration>
+              <systemPropertyVariables>
+                <!-- Absolute, because the services run with target as their working directory. -->
+                <coverage.agent>${project.build.directory}/jacoco/jacocoagent.jar</coverage.agent>
+                <coverage.file>${project.build.directory}/jacoco-services.exec</coverage.file>
+              </systemPropertyVariables>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <executions>
+              <!-- Harness calls into common are not product coverage. -->
+              <execution>
+                <id>prepare-agent</id>
+                <configuration><skip>true</skip></configuration>
+              </execution>
+              <execution>
+                <id>report-aggregate</id>
+                <phase>verify</phase>
+                <goals><goal>report-aggregate</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
