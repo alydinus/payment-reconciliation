@@ -1,6 +1,6 @@
 # 003 · Localization: Russian as the primary language
 
-**Draft** · 2026-12-23 · [Storefront UI](../002-storefront-ui/spec.md) · [Service requirements](../001-payment-reconciliation/spec.md)
+**Approved** · 2026-12-23 · [Storefront UI](../002-storefront-ui/spec.md) · [Service requirements](../001-payment-reconciliation/spec.md)
 
 ## Problem and scope
 

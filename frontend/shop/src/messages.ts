@@ -22,9 +22,9 @@ export const API_ERRORS = [
  * messages.test.ts checks this list against schema.sql and Outcome.java.
  */
 export const SERVER_CODES = [
-  // Statuses and attempt outcomes (schema.sql CHECK lists).
+  // Statuses (schema.sql CHECK lists). The attempt outcomes insufficient_funds and already_paid
+  // come in through API_ERRORS below.
   "pending", "confirmed", "failed", "unpaid", "paid", "running", "interrupted", "completed", "completed_with_issues",
-  "insufficient_funds", "already_paid",
   // Entry sources (schema.sql).
   "notification", "reconciliation", "order",
   // Discrepancy and notification reasons (Outcome.java, Scan.java).
@@ -259,7 +259,7 @@ export const ru: Messages = {
   header: {
     searchLabel: "Поиск товаров",
     searchPlaceholder: "Наушники, клавиатуры, лампы…",
-    storeCredit: "Баланс магазина",
+    storeCredit: "Ваш баланс",
     yourOrders: "Ваши заказы",
     backOffice: "Бэк-офис",
     signedInAs: (role) => "Вы вошли как " + role,
@@ -267,15 +267,15 @@ export const ru: Messages = {
   },
   signIn: {
     title: "Ваш аккаунт Northwire",
-    intro: "Заказы и баланс магазина появятся здесь после входа.",
+    intro: "Заказы и баланс появятся здесь после входа.",
     detail: "Оплачивайте открытые заказы с баланса и храните все пополнения и чеки в одном месте.",
     username: "Имя пользователя",
     password: "Пароль",
     submit: "Войти",
   },
   footer: {
-    links: ["Бесплатная доставка от " + wholeMoney("ru").format(50), "Возврат в течение 30 дней", "Гарантия два года",
-      "Центр помощи"],
+    links: ["Бесплатная доставка от " + wholeMoney("ru").format(50), "Возврат в течение 30 дней", "Гарантия 2 года",
+      "Справочный центр"],
     officeNote: "Northwire — демонстрационный магазин. Платежи проходят через тестового оператора.",
     storeNote: "Northwire — демонстрационный магазин. Товары каталога показаны только для примера, а платежи проходят через тестового оператора.",
   },
@@ -293,19 +293,19 @@ export const ru: Messages = {
       (category ? " в категории «" + category + "»" : "") + ".",
     emptyHint: "Попробуйте другое название или посмотрите весь ассортимент.",
     clearFilters: "Сбросить фильтры",
-    showcase: "Витринный товар",
-    saveToWishlist: (name) => "Добавить " + name + " в избранное",
+    showcase: "Только для витрины",
+    saveToWishlist: (name) => "Добавить в избранное: " + name,
     rated: "Оценка ",
     outOf5: " из 5,",
     reviews: (value) => plural("ru", value, { one: " отзыв", few: " отзыва", many: " отзывов", other: " отзыва" }),
   },
   account: {
     ordersTitle: "Ваши заказы",
-    ordersNote: "Открытые заказы оплачиваются с баланса магазина.",
+    ordersNote: "Открытые заказы оплачиваются с вашего баланса.",
     ordersEmptyBefore: "Заказов пока нет. ",
     ordersEmptyLink: "Откройте каталог",
     ordersEmptyAfter: ", чтобы посмотреть ассортимент.",
-    walletTitle: "Баланс магазина",
+    walletTitle: "Ваш баланс",
     walletCaption: "Доступно",
     amountLabel: "Сумма (USD)",
     amountPlaceholder: "100,00",
@@ -319,11 +319,11 @@ export const ru: Messages = {
     historyTitle: "История баланса",
   },
   headings: {
-    orders: ["Товар", "ID заказа", "Цена", "Статус", "Создан", "Оплата"],
+    orders: ["Товар", "ID заказа", "Цена", "Статус", "Создано", "Оплата"],
     topUps: ["ID пополнения", "Сумма", "Статус", "Создано"],
-    attempts: ["ID попытки", "ID заказа", "Результат", "Создана"],
-    entries: ["ID записи", "Изменение", "Источник", "ID платежа или заказа", "ID запуска", "Создана"],
-    recovered: ["ID записи", "Изменение", "Источник", "ID пополнения", "ID запуска", "Создана", "ID платежа оператора"],
+    attempts: ["ID попытки", "ID заказа", "Результат", "Создано"],
+    entries: ["ID записи", "Изменение", "Источник", "ID платежа или заказа", "ID запуска", "Создано"],
+    recovered: ["ID записи", "Изменение", "Источник", "ID пополнения", "ID запуска", "Создано", "ID платежа оператора"],
     notificationIssues: ["Причина", "ID пополнения", "ID платежа оператора", "Получено"],
   },
   feedback: {
@@ -334,7 +334,7 @@ export const ru: Messages = {
       "Недостаточно средств. Пополните баланс на " + rub(missingCents) + ", чтобы оплатить этот заказ.",
     topUp: (amountCents, _status, statusLabel) => "Пополнение на " + rub(amountCents) + ": " + statusLabel + ".",
     sessionChanged: "Ваш сеанс изменился. Войдите, чтобы продолжить.",
-    signInFailed: "Не удалось войти: неверные данные.",
+    signInFailed: "Вход не выполнен.",
     signInError: "Не удалось войти. Попробуйте ещё раз.",
     refreshError: "Не удалось обновить данные. Скоро попробуем снова.",
     signOutError: "Не удалось выйти. Попробуйте ещё раз.",
@@ -367,7 +367,7 @@ export const ru: Messages = {
   codes: {
     pending: "в обработке",
     confirmed: "подтверждено",
-    failed: "ошибка",
+    failed: "отклонено",
     unpaid: "не оплачен",
     paid: "оплачен",
     running: "выполняется",
@@ -382,8 +382,8 @@ export const ru: Messages = {
     applied: "зачислено",
     duplicate: "повтор",
     registration_pending: "регистрация не завершена",
-    invalid_reference: "неверная ссылка",
-    unknown_reference: "неизвестная ссылка",
+    invalid_reference: "неверный номер платежа",
+    unknown_reference: "неизвестный номер платежа",
     owner_mismatch: "другой владелец",
     currency_mismatch: "валюта не совпадает",
     amount_mismatch: "сумма не совпадает",

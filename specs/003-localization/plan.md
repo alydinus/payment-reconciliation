@@ -1,6 +1,6 @@
 # 003 · Implementation plan
 
-**Draft** · 2026-12-23 · [Requirements](spec.md)
+**Approved** · 2026-12-23 · [Requirements](spec.md)
 
 ## Architecture
 
@@ -13,7 +13,7 @@ No i18n library. Two pages with about 200 strings, two languages and no lazy loa
 | File | Role |
 |---|---|
 | `frontend/shared/src/i18n.ts` (new) | Pure, no DOM in its core. `type Lang = "ru" \| "en"`, `LANGS`, `DEFAULT_LANG = "ru"`, `LANG_KEY = "ui-lang"`. `readLang(getStorage)` takes a function that returns the storage, because reading `window.localStorage` can itself throw a SecurityError. It returns the saved value if it is exactly `ru` or `en`, and otherwise `ru`, including when getting or reading the storage throws. `saveLang(getStorage, lang)` ignores any throw the same way. `locale(lang)` is `ru-RU` or `en-US`. `money(lang)` returns a USD formatter: `80,00 $` (with a non-breaking space) or `$80.00`. `number(lang)` groups digits. `plural(lang, count, forms)` picks a form with `Intl.PluralRules`, where `forms` has `one`, `few`, `many` and `other` for Russian and `one` and `other` for English. `parseAmount(text)` accepts `.` or `,` as the decimal separator and otherwise keeps 001's rule. |
-| `frontend/shared/src/LangContext.tsx` (new) | `LangProvider` holds the language in state, initialized from `readLang(localStorage)`. On change it saves the language and sets `document.documentElement.lang` and `document.title`. It takes the page's dictionaries and title key. `useLang()` returns `{ lang, setLang, t }`, where `t` is the current dictionary. `LangSwitcher` renders a `role="group"` named by the dictionary ("Язык" or "Language") with two `type="button"` buttons. Each has `aria-pressed`, its visible text `RU` or `EN` and a `lang` attribute, and no `aria-label`. It keeps the global `:focus-visible` outline: its pressed and segmented styles never reset `outline` (002 AC-11 tabs from the page start, so RU and EN are now the first tab stops). On phones it is a compact segmented control, about 4.5rem wide, that wraps with `.header-end`. |
+| `frontend/shared/src/LangContext.tsx` (new) | `createLang(dictionaries)` builds one page's `LangProvider`, `useLang()` and `LangSwitcher`. Each page has its own factory call in `shop/src/lang.ts` and `operator/src/lang.ts`, so the two pages never share message types. Every dictionary extends `BaseMessages` (`title`, `langGroup`). `LangProvider` holds the language, initialised from `readLang(() => localStorage)`. On a change it saves the choice and sets `document.documentElement.lang` and `document.title`. `useLang()` returns `{ lang, setLang, t }`. `LangSwitcher` renders a `role="group"` named `t.langGroup` ("Язык" or "Language") with two `type="button"` buttons. Each has `aria-pressed`, the visible text `RU` or `EN` and a `lang` attribute, and no `aria-label`. It keeps the global `:focus-visible` outline: its pressed and segmented styles never reset `outline` (002 AC-11 tabs from the page start, so RU and EN are now the first tab stops). On phones it is a compact segmented control, about 4.5rem wide, that wraps with `.header-end`. |
 | `frontend/shared/src/i18n.test.ts` (new) | Unit tests for AC-3, the money and plural formats, and `parseAmount` (AC-6). |
 | `shop/src/messages.ts` (new) | `interface Messages`, plus `en: Messages` and `ru: Messages`. Plain strings and functions for text with values, such as `signedInAs(role)` or `topUp(amount, status)`. The English values are exactly today's strings. Includes `codes`: a `Readonly<Record<string, string>>` of server code labels and an `errors` map of error sentences. English `codes` and `errors` are empty, so English keeps the 001 fallback `label()` and `sentence()` output exactly. |
 | `shop/src/messages.test.ts` (new) | AC-4: both dictionaries have the same keys at every depth, no empty values, and Russian has every code in `SERVER_CODES`. |
@@ -27,6 +27,8 @@ No i18n library. Two pages with about 200 strings, two languages and no lazy loa
 | `browser/i18n.spec.js` (new) | Russian browser tests. |
 
 ### Feedback stays live across a switch
+
+`components.tsx` exports `type Say` and the `useSay()` hook. The hook's setter wraps the message as `setState(() => say)`, because React would otherwise call the function as a state updater. The operator page does the same in its `App.tsx`.
 
 Feedback state today holds a finished string. It changes to hold a message function, `type Say = (t: Messages) => string`, rendered with the current `t`. This covers every feedback state: `loginFeedback` and `refreshFeedback` in `App.tsx`, `topUpFeedback` and `orderFeedback` in `AccountView.tsx`, `feedback` in `RunsView.tsx` and `feedback` in the operator `App.tsx`. The `paying` map in `AccountView` stores a marker, `"pay"` or `"retry"`, instead of `button.textContent`, so a button whose request is in flight is worded in the current language. A switch then re-renders shown feedback in the new language (edge case), and a reply that arrives after a switch uses the language current at render. `UNKNOWN_OUTCOME` becomes a dictionary key. The intent and idempotency logic in `intents.ts` does not change.
 
@@ -69,7 +71,11 @@ In Russian, an unknown code uses the same per-site fallback.
 
 ### Russian money and amounts
 
-`Intl.NumberFormat("ru-RU", { style: "currency", currency: "USD" })` gives `80,00 $` with U+00A0 before the sign and U+00A0 as the thousands separator. Tests compare against the formatter output, not a typed literal. Quick-amount buttons read `25 $`, `50 $` and `100 $` in Russian (currency format with both `minimumFractionDigits` and `maximumFractionDigits` set to 0) and fill `25,00`. The amount label is "Сумма (USD)".
+`Intl.NumberFormat("ru-RU", { style: "currency", currency: "USD" })` gives `80,00 $` with U+00A0 before the sign and U+00A0 as the thousands separator. Tests compare against the formatter output, not a typed literal. Catalog ratings use a per-language formatter with one fraction digit (`4,7` or `4.7`).
+
+The operator's raw cents column and its KPI counts stay ungrouped in both languages. The cents column mirrors the server's integer value, and the counts are small. This is deliberate, not a gap in FR-7.
+
+Quick-amount buttons read `25 $`, `50 $` and `100 $` in Russian (currency format with both `minimumFractionDigits` and `maximumFractionDigits` set to 0) and fill `25,00`. The amount label is "Сумма (USD)".
 
 ## Test strategy
 
@@ -97,3 +103,4 @@ New tests are titled with a `003` prefix.
 
 - 2026-12-23 · Created.
 - 2026-12-23 · First review: the catalog and format APIs stay backward compatible, Table keys cells by column index, the full code list with a drift test, the per-site English fallback, a config-only English pin, safe storage access, the switcher's focus and phone layout, and the `paying` map stores a marker.
+- 2026-12-23 · Implementation review round 1: the module rows now describe `createLang` and the per-page `lang.ts`, `useSay` is added, and the ungrouped operator numbers are recorded as deliberate.

@@ -204,7 +204,7 @@ describe("003 FR-7 and FR-9 | Russian money and amounts", () => {
 
   test("003 FR-5 | the top-up message uses the Russian status label", () => {
     expect(topUpMessage({ amountCents: 400, status: "pending" }, "ru")).toBe("Пополнение на " + money("ru").format(4) + ": в обработке.");
-    expect(topUpMessage({ amountCents: 400, status: "failed" }, "ru")).toBe("Пополнение на " + money("ru").format(4) + ": ошибка.");
+    expect(topUpMessage({ amountCents: 400, status: "failed" }, "ru")).toBe("Пополнение на " + money("ru").format(4) + ": отклонено.");
     expect(topUpMessage({ amountCents: 400, status: "odd_state" }, "ru")).toContain(": odd state.");
   });
 });

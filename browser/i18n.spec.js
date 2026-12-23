@@ -304,7 +304,7 @@ test.describe("Russian by default", () => {
       await mode(mock, "manual");
       await signInRu(page, "shopper");
       await expect(page.locator("#orders-title")).toHaveText("Ваши заказы");
-      await expect(page.locator("#orders th")).toHaveText(["Товар", "ID заказа", "Цена", "Статус", "Создан", "Оплата"]);
+      await expect(page.locator("#orders th")).toHaveText(["Товар", "ID заказа", "Цена", "Статус", "Создано", "Оплата"]);
       await expect(page.locator('#orders td[data-label="Цена"]').first()).toBeVisible();
       const fakeRow = page.locator("#orders").getByRole("row").filter({ hasText: order.id });
       await expect(fakeRow.locator(".status")).toHaveText("не оплачен");
@@ -440,7 +440,7 @@ test.describe("Russian by default", () => {
       await signInOperatorRu(operator);
       await expect(operator.locator(".kpi dt")).toHaveText(["Все платежи", "Ожидают", "Подтверждены", "Отклонены"]);
       await expect(operator.locator("#records th")).toHaveText([
-        "Ссылка магазина", "ID платежа", "Сумма", "Статус", "Доставка", "Обновлено (UTC)",
+        "Номер в магазине", "ID платежа", "Сумма", "Статус", "Доставка", "Обновлено (UTC)",
       ]);
       const modeSelect = operator.getByLabel("Режим");
       await expect(modeSelect).toHaveValue("manual");
