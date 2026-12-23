@@ -63,6 +63,23 @@ for (const [orderId, productId] of Object.entries(SEED_PRODUCTS)) {
   }
 }
 
+/** The product the storefront hero shows, with its marketing line. */
+export const FEATURED = {
+  id: "arc-studio",
+  pitch: "Studio-grade sound that disappears into your day. Fold them flat and go 38 hours between charges.",
+} as const;
+
+export function featuredProduct(): Product {
+  const product = productById(FEATURED.id);
+  if (!product) {
+    throw new Error(`Featured product ${FEATURED.id} is not in the catalog`);
+  }
+  return product;
+}
+
+// Fail fast at module load, like the seed check, if the featured product is missing.
+featuredProduct();
+
 /** 32-bit FNV-1a over UTF-16 code units. */
 function fnv1a(text: string): number {
   let hash = 0x811c9dc5;

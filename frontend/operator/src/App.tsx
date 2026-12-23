@@ -28,15 +28,17 @@ async function request<T>(url: string, payload?: object): Promise<T> {
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const usd = (cents: number) => dollars.format(cents / 100);
-const TONES = ["pending", "confirmed", "failed"];
-const pillTone = (status: string) => (TONES.includes(status) ? status : "other");
+// The statuses with their own pill colour and KPI tile, in display order.
+const STATUSES = [
+  { status: "pending", title: "Pending" },
+  { status: "confirmed", title: "Confirmed" },
+  { status: "failed", title: "Failed" },
+] as const;
+const KNOWN = new Set<string>(STATUSES.map(({ status }) => status));
+const pillTone = (status: string) => (KNOWN.has(status) ? status : "other");
 
 // Display only: tallies the records already on the page.
-function countByStatus(payments: Payment[]) {
-  const counts: Record<string, number> = { pending: 0, confirmed: 0, failed: 0 };
-  for (const payment of payments) if (Object.hasOwn(counts, payment.status)) counts[payment.status] = (counts[payment.status] ?? 0) + 1;
-  return counts;
-}
+const countOf = (payments: Payment[], status: string) => payments.filter((payment) => payment.status === status).length;
 
 export function App() {
   const [signedIn, setSignedIn] = useState(false);
@@ -95,17 +97,15 @@ export function App() {
     setDelivery(payment.status === "pending" ? "immediate" : "replay");
   }
 
-  const counts = countByStatus(payments);
-
   return (
     <>
       <header className="topbar">
         <div className="topbar-inner">
           <span className="brand">
             <svg className="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
-              <rect x="1" y="1" width="30" height="30" rx="8" fill="#6D5BD0" />
-              <path d="M10 8v16h12" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M15 13h8M15 18.5h5" fill="none" stroke="#C9C1F2" strokeWidth="2.6" strokeLinecap="round" />
+              <rect className="brand-mark-tile" x="1" y="1" width="30" height="30" rx="8" />
+              <path className="brand-mark-frame" d="M10 8v16h12" />
+              <path className="brand-mark-lines" d="M15 13h8M15 18.5h5" />
             </svg>
             <span className="brand-name">Ledgerline</span>
           </span>
@@ -138,9 +138,9 @@ export function App() {
         <section id="controls" hidden={!signedIn}>
           <dl className="kpis">
             <div className="kpi kpi-total"><dt>All payments</dt><dd>{payments.length}</dd></div>
-            <div className="kpi"><dt><span className="dot dot-pending" aria-hidden="true" />Pending</dt><dd>{counts.pending}</dd></div>
-            <div className="kpi"><dt><span className="dot dot-confirmed" aria-hidden="true" />Confirmed</dt><dd>{counts.confirmed}</dd></div>
-            <div className="kpi"><dt><span className="dot dot-failed" aria-hidden="true" />Failed</dt><dd>{counts.failed}</dd></div>
+            {STATUSES.map(({ status, title }) => (
+              <div key={status} className="kpi"><dt><span className={"dot dot-" + status} aria-hidden="true" />{title}</dt><dd>{countOf(payments, status)}</dd></div>
+            ))}
           </dl>
           <div className="panels">
             <form id="mode" className="panel" onSubmit={changeMode}>

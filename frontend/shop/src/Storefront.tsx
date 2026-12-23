@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ProductArt } from "./art";
-import { CATEGORIES, filterProducts, PRODUCTS, productById, type Product } from "./catalog";
+import { CATEGORIES, FEATURED, featuredProduct, filterProducts, PRODUCTS, type Product } from "./catalog";
 import { usd } from "./format";
 
 const WISHLIST_KEY = "shop-wishlist";
-const FEATURED = productById("arc-studio") ?? PRODUCTS[0]!;
+const featured = featuredProduct();
 const reviewCount = new Intl.NumberFormat("en-US");
 
 /** The wishlist is a showcase feature: it stays in this tab and is never sent to the server. */
@@ -73,15 +73,15 @@ export function Storefront({ query, category, onCategory, onClear }: Props) {
       </nav>
 
       <section className="hero" aria-labelledby="hero-title">
-        <ProductArt kind={FEATURED.art} tint={FEATURED.tint} className="hero-art" />
+        <ProductArt kind={featured.art} tint={featured.tint} className="hero-art" />
         <div className="hero-copy">
           <p className="kicker">Featured this week</p>
-          <h1 id="hero-title">{FEATURED.name}</h1>
-          <p className="hero-pitch">Studio-grade sound that disappears into your day. Fold them flat and go 38 hours between charges.</p>
-          <p className="hero-spec">{FEATURED.spec}</p>
+          <h1 id="hero-title">{featured.name}</h1>
+          <p className="hero-pitch">{FEATURED.pitch}</p>
+          <p className="hero-spec">{featured.spec}</p>
           <div className="hero-meta">
-            <span className="price-tag price-tag-large">{usd(FEATURED.priceCents)}</span>
-            <Rating product={FEATURED} />
+            <span className="price-tag price-tag-large">{usd(featured.priceCents)}</span>
+            <Rating product={featured} />
           </div>
           <a className="text-link" href="#catalog">Browse the full range</a>
         </div>
@@ -89,7 +89,7 @@ export function Storefront({ query, category, onCategory, onClear }: Props) {
 
       <section id="catalog" className="catalog" aria-labelledby="catalog-title">
         <div className="catalog-head">
-          <h2 id="catalog-title">Shop the range</h2>
+          <h2 id="catalog-title" className="section-title">Shop the range</h2>
           <p className="catalog-count" aria-live="polite">
             {products.length === 1 ? "1 product" : products.length + " products"}
             {category ? " in " + category : ""}

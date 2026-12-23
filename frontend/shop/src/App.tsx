@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { AccountView } from "./AccountView";
 import { send, type Account, type Reply, type Request, type RunList } from "./api";
 import { Feedback } from "./components";
-import { usd } from "./format";
+import { SignInPanel, SiteFooter, SiteHeader } from "./Layout";
 import { RunsView } from "./RunsView";
 import { Storefront } from "./Storefront";
 
@@ -16,15 +16,15 @@ export function App() {
   const [loginFeedback, setLoginFeedback] = useState("");
   const [refreshFeedback, setRefreshFeedback] = useState("");
   const [busy, setBusy] = useState(false);
+  // Catalog filters are browser-only; signing out clears them for the next person.
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
   // Replies arrive after awaits, so they are checked against the identity at that moment.
   const currentRole = useRef(role);
   const latestAccount = useRef<Account>(undefined);
   const refreshVersion = useRef(0);
   const username = useRef<HTMLInputElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  // Catalog filters are browser-only; signing out clears them for the next person.
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<string | null>(null);
 
   const showRole = useCallback((next: string | null) => {
     currentRole.current = next;
@@ -140,71 +140,18 @@ export function App() {
   }
 
   const admin = role === "admin";
-  const shopper = Boolean(role) && !admin;
-  const session = (
-    <div className="session">
-      <span id="identity">{role ? "Signed in as " + role : ""}</span>
-      <button id="sign-out" type="button" hidden={!role} disabled={busy} onClick={signOut}>Sign out</button>
-    </div>
-  );
-  const brand = (
-    <a className="brand" href="/">
-      <BrandMark />
-      <span className="brand-name">Northwire</span>
-    </a>
-  );
 
   return (
     <>
-      {admin ? (
-        <header className="site-header site-header-office">
-          <div className="header-inner">
-            {brand}
-            <span className="office-tag">Back office</span>
-            {session}
-          </div>
-        </header>
-      ) : (
-        <header className="site-header">
-          <div className="header-inner">
-            {brand}
-            <form className="search" role="search" onSubmit={showResults}>
-              <label htmlFor="search" className="sr-only">Search products</label>
-              <input ref={search} id="search" type="search" value={query} placeholder="Headphones, keyboards, lamps…"
-                autoComplete="off" onChange={(event) => setQuery(event.target.value)} />
-            </form>
-            <div className="header-end">
-              {shopper && account && (
-                <p id="wallet-chip" className="wallet-chip">
-                  <span className="wallet-chip-label">Store credit</span>{" "}
-                  <span className="wallet-chip-amount">{usd(account.balanceCents)}</span>
-                </p>
-              )}
-              {shopper && <a className="header-link" href="#account">Your orders</a>}
-              {session}
-            </div>
-          </div>
-        </header>
-      )}
+      <SiteHeader role={role} busy={busy} onSignOut={signOut} account={account}
+        query={query} onQuery={setQuery} onSearch={showResults} searchRef={search} />
       <main className={admin ? "office" : "store"}>
         <Feedback id="refresh-feedback">{refreshFeedback}</Feedback>
         {!admin && (
           <Storefront query={query} category={category} onCategory={setCategory}
             onClear={clearFilters} />
         )}
-        <section className="signin" hidden={Boolean(role)} aria-labelledby="signin-title">
-          <div className="signin-copy">
-            <h2 id="signin-title">Your Northwire account</h2>
-            <p>Orders and store credit appear here after sign-in.</p>
-            <p className="signin-detail">Pay for open orders from your balance and keep every top-up and receipt in one place.</p>
-          </div>
-          <form id="login" hidden={Boolean(role)} onSubmit={signIn}>
-            <label>Username <input ref={username} name="username" autoComplete="username" required /></label>
-            <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>
-            <button disabled={busy}>Sign in</button>
-            <Feedback id="login-feedback">{loginFeedback}</Feedback>
-          </form>
-        </section>
+        <SignInPanel hidden={Boolean(role)} busy={busy} feedback={loginFeedback} onSubmit={signIn} usernameRef={username} />
         {/* The key drops one identity's feedback and pending clicks before another one is shown. */}
         <div id="account" hidden={!role || admin}>
           <AccountView key={role} user={role ?? ""} account={account} latest={latestAccount} request={request} refresh={refresh} />
@@ -213,31 +160,7 @@ export function App() {
           <RunsView key={role} history={history} request={request} refresh={refresh} />
         </div>
       </main>
-      <footer className="site-footer">
-        <div className="footer-inner">
-          {!admin && (
-            <ul className="footer-links">
-              <li>Free delivery over $50</li>
-              <li>30-day returns</li>
-              <li>Two-year warranty</li>
-              <li>Help centre</li>
-            </ul>
-          )}
-          <p>{admin
-            ? "Northwire is a demo store. Payments run against a mock operator."
-            : "Northwire is a demo store. Catalog items are for display only, and payments run against a mock operator."}</p>
-        </div>
-      </footer>
+      <SiteFooter admin={admin} />
     </>
-  );
-}
-
-/** Two wires meeting at a node: the store's mark. */
-function BrandMark() {
-  return (
-    <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="9" />
-      <path d="M8 23V9l16 14V9" />
-    </svg>
   );
 }

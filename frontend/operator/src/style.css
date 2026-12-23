@@ -33,6 +33,10 @@ body {
 }
 .brand { display: inline-flex; align-items: center; gap: .6rem; }
 .brand-mark { flex: none; }
+.brand-mark-tile { fill: var(--violet); }
+.brand-mark-frame, .brand-mark-lines { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.brand-mark-frame { stroke: #fff; stroke-width: 3.2; }
+.brand-mark-lines { stroke: #C9C1F2; stroke-width: 2.6; }
 .brand-name { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; }
 .sandbox-badge {
   display: inline-block; padding: .2rem .7rem;

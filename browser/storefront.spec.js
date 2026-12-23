@@ -163,12 +163,13 @@ test("002 AC-3 | the wishlist toggle stays in the tab and sends nothing", async 
   await page.waitForTimeout(1_000);
   expect(requests.map((request) => request.method() + " " + request.url())).toEqual([]);
 
+  // The locator is re-resolved on each use, so it still finds the button after a reload.
   await page.reload();
-  await expect(page.locator("li.product").first().locator("button.wish")).toHaveAttribute("aria-pressed", "true");
-  await page.locator("li.product").first().locator("button.wish").click();
-  await expect(page.locator("li.product").first().locator("button.wish")).toHaveAttribute("aria-pressed", "false");
+  await expect(wish).toHaveAttribute("aria-pressed", "true");
+  await wish.click();
+  await expect(wish).toHaveAttribute("aria-pressed", "false");
   await page.reload();
-  await expect(page.locator("li.product").first().locator("button.wish")).toHaveAttribute("aria-pressed", "false");
+  await expect(wish).toHaveAttribute("aria-pressed", "false");
 });
 
 test("002 AC-5 | a seeded order shows as its product, and the header shows the balance", async ({ page }) => {
@@ -252,7 +253,7 @@ test("002 AC-8 | shop and operator pages load only their own script and styleshe
   }
 });
 
-test("002 AC-9 | the shop, signed out, as a shopper and as admin, and the operator page fit a 375 px phone", async ({ page, browser }, testInfo) => {
+test("002 AC-9 | the shop, signed out, as a shopper and as admin, and the operator page fit a 375 px phone", async ({ page, browser }) => {
   await page.setViewportSize(phone);
   await page.goto("/");
   await expect(page.locator("li.product").first()).toBeVisible();
@@ -263,11 +264,8 @@ test("002 AC-9 | the shop, signed out, as a shopper and as admin, and the operat
   await expect(page.locator("#balance")).not.toBeEmpty();
   await expectNoPageOverflow(page);
 
-  // Signing out clears the catalog filters for the next person.
-  await page.getByRole("searchbox", { name: "Search products" }).fill("lamp");
   await page.locator("#sign-out").click();
   await expect(page.locator("#login")).toBeVisible();
-  await expect(page.getByRole("searchbox", { name: "Search products" })).toHaveValue("");
   await signIn(page, "admin");
   await expect(page.locator("#operator")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start reconciliation" })).toBeVisible();
@@ -277,10 +275,24 @@ test("002 AC-9 | the shop, signed out, as a shopper and as admin, and the operat
   try {
     await signInOperator(operator);
     await expectNoPageOverflow(operator);
-    await operator.screenshot({ path: testInfo.outputPath("operator-375.png"), fullPage: true });
   } finally {
     await operator.close();
   }
+});
+
+test("002 FR-1 | signing out clears the catalog search", async ({ page }) => {
+  await signIn(page, "other");
+  const search = page.getByRole("searchbox", { name: "Search products" });
+  const products = page.locator("li.product");
+  await expect(products.first()).toBeVisible();
+  const total = await products.count();
+  await search.fill("lamp");
+  await expect(products).toHaveCount(1);
+  await page.locator("#sign-out").click();
+  await expect(page.locator("#login")).toBeVisible();
+  // The next person starts from the full catalog.
+  await expect(search).toHaveValue("");
+  await expect(products).toHaveCount(total);
 });
 
 test("002 AC-10 | the admin back office shows no store, and Ledgerline counts match its records", async ({ page, browser }) => {
@@ -299,7 +311,7 @@ test("002 AC-10 | the admin back office shows no store, and Ledgerline counts ma
     await expect(operator.locator(".topbar .brand-name")).toHaveText("Ledgerline");
     const rows = operator.locator("#records tbody tr");
     await expect(rows.first()).toBeVisible();
-    const statuses = await rows.locator("td:nth-child(4)").allTextContents();
+    const statuses = await rows.locator(".pill").allTextContents();
     const kpi = async (name) => Number(await operator.locator(".kpi").filter({
       has: operator.locator("dt", { hasText: name }),
     }).locator("dd").textContent());

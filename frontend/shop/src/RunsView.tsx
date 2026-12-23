@@ -49,7 +49,7 @@ export function RunsView({ history, request, refresh }: Props) {
   return (
     <>
       <div className="office-intro">
-        <h1>Reconciliation</h1>
+        <h1 className="section-title">Reconciliation</h1>
         <p>Credits recovered from the payment operator, and notifications the shop refused.</p>
       </div>
       <section className="panel">

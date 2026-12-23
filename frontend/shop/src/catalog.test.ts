@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { CATEGORIES, PRODUCTS, SEED_PRODUCTS, filterProducts, productById, productForOrder } from "./catalog";
+import { CATEGORIES, FEATURED, PRODUCTS, SEED_PRODUCTS, featuredProduct, filterProducts, productById, productForOrder } from "./catalog";
 
 describe("002 AC-4 | orders map to catalog products deterministically", () => {
   test("002 AC-4 | seed orders map to their fixed products, all priced $80.00", () => {
@@ -46,6 +46,12 @@ describe("002 FR-2 | catalog", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(productById(id)?.id).toBe(id);
     expect(productById("missing")).toBeUndefined();
+  });
+
+  test("002 FR-2 | the featured product exists", () => {
+    expect(featuredProduct()).toBe(productById(FEATURED.id));
+    expect(featuredProduct().id).toBe(FEATURED.id);
+    expect(FEATURED.pitch.trim()).not.toBe("");
   });
 });
 

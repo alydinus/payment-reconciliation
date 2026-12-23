@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent, type RefObject } from "react";
 import type { Account, Attempt, Entry, Order, Request, TopUp } from "./api";
+import { ProductArt } from "./art";
+import { productForOrder } from "./catalog";
 import { Feedback, Reference, Status, Table, Timestamp, type Row } from "./components";
 import { label, parseCents, sentence, signed, topUpMessage, usd } from "./format";
 import { hasIntent, submitIntent, UNKNOWN_OUTCOME } from "./intents";
-import { ProductArt } from "./art";
-import { productForOrder } from "./catalog";
 
 const QUICK_AMOUNTS = [25, 50, 100];
 const ENTRY_HEADINGS = ["Entry ID", "Change", "Source", "Payment or order ID", "Run ID", "Created"];
@@ -102,7 +102,7 @@ export function AccountView({ user, account, latest, request, refresh }: Props) 
       <div className="account-grid">
         <section className="panel orders-panel" aria-labelledby="orders-title">
           <div className="panel-head">
-            <h2 id="orders-title">Your orders</h2>
+            <h2 id="orders-title" className="section-title">Your orders</h2>
             <p className="panel-note">Open orders are paid from your store credit.</p>
           </div>
           <Table id="orders" headings={["Item", "Order ID", "Price", "Status", "Created", "Payment"]}
