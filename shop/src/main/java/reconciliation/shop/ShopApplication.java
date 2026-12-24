@@ -85,6 +85,8 @@ public class ShopApplication implements WebMvcConfigurer {
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController("/").setViewName("forward:/web/index.html");
+        // The sign-in page is a view of the same app (spec 005).
+        registry.addViewController("/sign-in").setViewName("forward:/web/index.html");
     }
 
     @Override

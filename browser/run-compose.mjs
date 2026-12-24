@@ -32,7 +32,8 @@ let status = 1;
 try {
   const up = compose("up", "--build", "--wait");
   if (up.status === 0) {
-    const tests = spawnSync(process.execPath, [cli, "test"], { env, stdio: "inherit" });
+    // Extra arguments go to Playwright, e.g. npm run test:compose -- storefront.spec.js:404 --repeat-each=10
+    const tests = spawnSync(process.execPath, [cli, "test", ...process.argv.slice(2)], { env, stdio: "inherit" });
     status = tests.status ?? 1;
   }
 } finally {

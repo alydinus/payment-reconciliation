@@ -90,7 +90,7 @@ button:disabled { cursor: default; opacity: .6; }
 .office-tag {
   padding: .15rem .55rem; border: 1px solid var(--line-on-dark); border-radius: .3rem; color: #C9D3DE; font-size: .8125rem;
 }
-.site-header-office .lang-switch { margin-left: auto; }
+.site-header-office .lang-switch, .site-header-signin .lang-switch { margin-left: auto; }
 /* RU and EN: a compact segmented control. The global :focus-visible ring applies unchanged. */
 .lang-switch {
   /* Same layout as .lang-switch in operator/src/style.css: change both together. */
@@ -180,9 +180,10 @@ main { padding-block: 1.25rem 3rem; }
   border: 1px dashed var(--line-strong); border-radius: var(--radius);
 }
 
-/* Sign-in panel */
+/* Sign-in panel, on the sign-in page only: one column. */
 .signin {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 1.5rem 3rem; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start;
+  max-width: 32rem; margin-inline: auto;
   padding: clamp(1.25rem, 4vw, 2.25rem); border-top: 4px solid var(--brand); background: var(--surface);
 }
 .signin-copy { display: grid; gap: .6rem; }
@@ -191,6 +192,9 @@ main { padding-block: 1.25rem 3rem; }
 #login { display: grid; gap: .85rem; }
 #login button { justify-self: start; min-width: 8rem; }
 #login-feedback { color: var(--danger); font-weight: 600; }
+
+/* Sign-in page: the panel alone, centred. */
+.signin-page { padding-block: clamp(1.5rem, 6vw, 4rem); }
 
 /* Panels */
 .panel { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
@@ -279,7 +283,6 @@ time { white-space: nowrap; }
   .hero { grid-template-columns: minmax(0, 1fr); margin-bottom: 2rem; }
   .hero-art { max-width: 22rem; }
   .hero-pitch { font-size: 1rem; }
-  .signin { grid-template-columns: minmax(0, 1fr); }
   .search { order: 3; flex-basis: 100%; max-width: none; }
   .header-end { margin-left: 0; }
   .table-wrap table, .table-wrap tbody, .table-wrap tr { display: block; }
@@ -287,7 +290,9 @@ time { white-space: nowrap; }
   .table-wrap tr { padding: .4rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
   .table-wrap tr + tr { margin-top: .6rem; }
   .table-wrap td { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border: 0; text-align: right; overflow-wrap: anywhere; }
-  .table-wrap td::before { content: attr(data-label); flex: none; color: var(--ink-soft); font-weight: 600; }
+  .table-wrap td::before { content: attr(data-label); overflow-wrap: normal; text-align: left; color: var(--ink-soft); font-weight: 600; }
+  /* Fonts differ in width, so labels and times wrap instead of widening the card. */
+  .table-wrap time { white-space: normal; }
   .table-wrap td:empty { display: none; }
   .table-wrap td:has(button)::before { content: none; }
   .table-wrap td button { width: 100%; min-height: 2.75rem; }

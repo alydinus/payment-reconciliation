@@ -33,7 +33,7 @@ All of this ran on 2026-12-21, from a clean clone of the branch unless noted.
 | Java tests on Windows, working copy | 81 passed, none skipped, 3 min 44 s |
 | Page type check, build and unit tests | Passed, 24 unit tests |
 | Browser tests against the Compose stack | 8 passed |
-| Exporter tests | 2 passed |
+| Exporter tests | 2 passed (9 on 2026-12-24, with the Claude Code export) |
 | `setup.sh` and `setup.ps1` | Every service healthy |
 
 The AC-6 test reported
@@ -85,7 +85,7 @@ Both versions received the same 206 requests, valid and invalid, and 188 replies
 
 ### Tests
 
-Every Go scenario has a counterpart with the same IDs in its name. `browser/flows.spec.js` and the exporter tests are unchanged.
+Every Go scenario has a counterpart with the same IDs in its name. The rewrite left `browser/flows.spec.js` and the exporter tests unchanged.
 
 | Go test | Java test |
 |---|---|
@@ -128,12 +128,24 @@ See the [plan](../specs/001-payment-reconciliation/plan.md) for transaction boun
 
 Check the exporter with `python -B -m unittest discover -s scripts -p "*_test.py"`. These synthetic AC-13 checks cover filtering, masking and linking each tool response to its call.
 
-Use Python 3.8 or newer to export explicitly selected Codex JSONL files offline. Supply the main session and each related child with its role. Use a new output directory outside the repository for the first pass.
+Use Python 3.8 or newer to export explicitly selected Codex and Claude Code JSONL files offline. Use a new output directory outside the repository for the first pass.
 
 ```sh
-python scripts/export_sessions.py --root ROOT.jsonl --child implementer=CHILD.jsonl --output REVIEW_DIR
+python scripts/export_sessions.py --root CODEX_MAIN.jsonl --child implementer=CODEX_CHILD.jsonl --claude CLAUDE_MAIN.jsonl --mask "A Name" --hide "REGEX" --output REVIEW_DIR
 ```
 
-Repeat `--child ROLE=FILE` for each session, including failed attempts. The exporter checks parent relationships and begins the main session at the user prompt containing “Now read README.md”. Use `--start` to supply a different exact marker if needed. Related child records before that timestamp are excluded. Each output file has a role entry in manifest.json. No raw session files are copied.
+- **Codex:** supply the main session and repeat `--child ROLE=FILE` for each related child, including failed attempts. The exporter checks parent relationships and begins the main session at the user prompt containing “Now read README.md”. Use `--start` to supply a different marker, or `--start ""` to begin at the first prompt. Child records before that time are excluded.
+- **Claude Code:** repeat `--claude FILE` for each main session. Its subagents are read from the folder of the same name next to it. Copy a session that is still running before you export it.
+- **Personal data:** `--mask` replaces a whole word or phrase, ignoring case. Pass other forms of a name separately. `--hide` replaces the whole text of every event that matches before or after masking, for example a listing of a home folder. The event keeps its place.
+
+What the export contains:
+
+- **`manifest.json`:** the tool, role, task, main session, time range and event counts of each file. `continues` names the earlier file of a resumed agent.
+- **Events:** they keep the order of the original file. A tool result has the same `call` as its request. Paths inside the repository start with `[project]`.
+- **`source` in Claude Code files:** who wrote a user message: `human`, `orchestrator`, `agent`, `summary` (a recap after the context filled up) or `tool`.
+- **Left out and counted in the manifest:** model reasoning, images, instructions that the tool adds, and copies of earlier prompts at the start of a subagent file. Settings that Claude Code records as attachments are left out without a count.
+- **Incomplete in the source:** an output too long for the agent's context keeps only the preview that the agent saw. The manifest counts these for Claude Code. Codex shortens long outputs itself, without a count, and encrypts the tasks it sends between agents, so they appear as `[encrypted by Codex]`.
+
+No raw session files are copied.
 
 **Review every exported line before sharing.** Pattern-based masking cannot guarantee removal of personal information, secrets, paths or sensitive tool output. Remove or mask remaining sensitive content while retaining event order. Check the manifest against the actual agent runs and record missing or unavailable exports and reasons. Copy only reviewed exports into the handover bundle. Never commit raw histories.

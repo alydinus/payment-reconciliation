@@ -21,6 +21,7 @@
 
   <properties>
     <java.version>25</java.version>
+    <jacoco.version>0.8.14</jacoco.version>
   </properties>
 
   <dependencyManagement>
@@ -47,4 +48,29 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- mvn verify -Pcoverage: JaCoCo over common, operator and shop, report in acceptance/target/site/jacoco-aggregate. -->
+    <profile>
+      <id>coverage</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <version>${jacoco.version}</version>
+            <executions>
+              <execution>
+                <id>prepare-agent</id>
+                <goals><goal>prepare-agent</goal></goals>
+                <configuration>
+                  <includes><include>reconciliation.*</include></includes>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

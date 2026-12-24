@@ -1,0 +1,235 @@
+{
+  "$comment": "Uncovered Java code that is deliberately not tested, by class and method (lambdas count with their method). specs/004-test-coverage AC-5; the table in docs/COVERAGE.md explains each reason.",
+  "exclusions": [
+    {
+      "class": "reconciliation.shop.Reconciler",
+      "method": "stop",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.shop.Reconciler",
+      "method": "isRunning",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.shop.Reconciler",
+      "method": "reconcile",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.shop.Scan",
+      "method": "run",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.shop.Scan",
+      "method": "remaining",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.shop.Registrations",
+      "method": "run",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.shop.Registrations",
+      "method": "register",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.shop.Registrations",
+      "method": "retryNext",
+      "reason": "Needs a storage failure at a point that only a real outage reaches (a dropped connection during lock, unlock or session work). A real outage makes Spring log ERROR on the failed rollback, which the clean-log rule of the scenarios forbids (see ContractsIT). The trigger-based storage tests cover the reply contract."
+    },
+    {
+      "class": "reconciliation.shop.Pools",
+      "method": "close",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.common.Workers",
+      "method": "stop",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.common.Outbound",
+      "method": "send",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.operator.AutoConfirmation",
+      "method": "run",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.operator.Delivery",
+      "method": "run",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.operator.Delivery",
+      "method": "complete",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.common.Database",
+      "method": "close",
+      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
+    },
+    {
+      "class": "reconciliation.common.Database$Session",
+      "method": "release",
+      "reason": "Needs a storage failure at a point that only a real outage reaches (a dropped connection during lock, unlock or session work). A real outage makes Spring log ERROR on the failed rollback, which the clean-log rule of the scenarios forbids (see ContractsIT). The trigger-based storage tests cover the reply contract."
+    },
+    {
+      "class": "reconciliation.shop.Pools",
+      "method": "open",
+      "reason": "A failure while the service starts. The process exits, so the scenario that launched it fails instead of observing this branch."
+    },
+    {
+      "class": "reconciliation.operator.OperatorApplication",
+      "method": "database",
+      "reason": "A failure while the service starts. The process exits, so the scenario that launched it fails instead of observing this branch."
+    },
+    {
+      "class": "reconciliation.common.Database",
+      "method": "applySchema",
+      "reason": "A failure while the service starts. The process exits, so the scenario that launched it fails instead of observing this branch."
+    },
+    {
+      "class": "reconciliation.common.Database",
+      "method": "openSession",
+      "reason": "Needs a storage failure at a point that only a real outage reaches (a dropped connection during lock, unlock or session work). A real outage makes Spring log ERROR on the failed rollback, which the clean-log rule of the scenarios forbids (see ContractsIT). The trigger-based storage tests cover the reply contract."
+    },
+    {
+      "class": "reconciliation.common.Signatures",
+      "method": "digest",
+      "reason": "Unreachable on a supported JDK or servlet container: HMAC-SHA256 is mandatory, and reading the request body of an open request does not fail."
+    },
+    {
+      "class": "reconciliation.common.Json",
+      "method": "body",
+      "reason": "Unreachable on a supported JDK or servlet container: HMAC-SHA256 is mandatory, and reading the request body of an open request does not fail."
+    },
+    {
+      "class": "reconciliation.common.Json$TimestampDeserializer",
+      "method": "deserialize",
+      "reason": "Executed by tests, but JaCoCo places its probe after a call, so a line whose only call throws is reported as missed. ConversionTest and RulesIT 'a run that cannot store its outcome' run these lines."
+    },
+    {
+      "class": "reconciliation.shop.Reconciler",
+      "method": "finish",
+      "reason": "Executed by tests, but JaCoCo places its probe after a call, so a line whose only call throws is reported as missed. ConversionTest and RulesIT 'a run that cannot store its outcome' run these lines."
+    },
+    {
+      "class": "reconciliation.shop.Reconciler",
+      "method": "begin",
+      "reason": "Needs a storage failure at a point that only a real outage reaches (a dropped connection during lock, unlock or session work). A real outage makes Spring log ERROR on the failed rollback, which the clean-log rule of the scenarios forbids (see ContractsIT). The trigger-based storage tests cover the reply contract."
+    },
+    {
+      "class": "reconciliation.shop.Reconciler",
+      "method": "activeRunId",
+      "reason": "Needs a storage failure at a point that only a real outage reaches (a dropped connection during lock, unlock or session work). A real outage makes Spring log ERROR on the failed rollback, which the clean-log rule of the scenarios forbids (see ContractsIT). The trigger-based storage tests cover the reply contract."
+    },
+    {
+      "class": "reconciliation.shop.Reconciler",
+      "method": "release",
+      "reason": "Needs a storage failure at a point that only a real outage reaches (a dropped connection during lock, unlock or session work). A real outage makes Spring log ERROR on the failed rollback, which the clean-log rule of the scenarios forbids (see ContractsIT). The trigger-based storage tests cover the reply contract."
+    },
+    {
+      "class": "reconciliation.shop.Reconciler",
+      "method": "beginScheduled",
+      "reason": "Needs a storage failure at a point that only a real outage reaches (a dropped connection during lock, unlock or session work). A real outage makes Spring log ERROR on the failed rollback, which the clean-log rule of the scenarios forbids (see ContractsIT). The trigger-based storage tests cover the reply contract."
+    },
+    {
+      "class": "reconciliation.operator.PaymentController",
+      "method": "health",
+      "reason": "Needs a storage failure at a point that only a real outage reaches (a dropped connection during lock, unlock or session work). A real outage makes Spring log ERROR on the failed rollback, which the clean-log rule of the scenarios forbids (see ContractsIT). The trigger-based storage tests cover the reply contract."
+    },
+    {
+      "class": "reconciliation.operator.Payments",
+      "method": "isAvailable",
+      "reason": "Needs a storage failure at a point that only a real outage reaches (a dropped connection during lock, unlock or session work). A real outage makes Spring log ERROR on the failed rollback, which the clean-log rule of the scenarios forbids (see ContractsIT). The trigger-based storage tests cover the reply contract."
+    },
+    {
+      "class": "reconciliation.common.Database",
+      "method": "transact",
+      "reason": "Retry of a serialization failure or deadlock reported by PostgreSQL. No test can provoke one deterministically; the money invariants it protects are proven by the race scenarios (001 AC-5 to AC-7, NFR-1 mixed load)."
+    },
+    {
+      "class": "reconciliation.common.Database",
+      "method": "isRetryable",
+      "reason": "Retry of a serialization failure or deadlock reported by PostgreSQL. No test can provoke one deterministically; the money invariants it protects are proven by the race scenarios (001 AC-5 to AC-7, NFR-1 mixed load)."
+    },
+    {
+      "class": "reconciliation.shop.Wallets",
+      "method": "pay",
+      "reason": "Defensive integrity guard that cannot fire while the row lock is held; it turns an impossible state into a rolled-back transaction."
+    },
+    {
+      "class": "reconciliation.shop.Scan",
+      "method": "requireProgress",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.shop.Scan",
+      "method": "observe",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.shop.Credits",
+      "method": "observe",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.shop.Credits",
+      "method": "apply",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.shop.OperatorClient",
+      "method": "send",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.operator.Payments",
+      "method": "list",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.operator.Payments",
+      "method": "decide",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.operator.Registration",
+      "method": "isValidFor",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.operator.DemoController",
+      "method": "decide",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.common.DatabaseUrl",
+      "method": "parse",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.common.ListenAddress",
+      "method": "parse",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.common.Settings",
+      "method": "required",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    },
+    {
+      "class": "reconciliation.common.Settings",
+      "method": "optional",
+      "reason": "Only some operand combinations of a compound validation are exercised. Every rejection outcome of the method is tested; the remaining combinations lead to the same outcome."
+    }
+  ]
+}

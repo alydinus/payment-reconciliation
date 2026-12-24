@@ -177,6 +177,34 @@ class RulesIT {
     }
 
     @Test
+    @DisplayName("FR-3 FR-4 a scan reports an unfinished registration only once it is overdue")
+    void registrationInProgress() {
+        try (Fixture f = new Fixture()) {
+            f.manualMode();
+            // The operator accepts the payment, but its reply never reaches the shop.
+            f.proxy.intercept((call, next) -> {
+                FaultProxy.Reply reply = next.forward(call);
+                return call.method().equals("PUT") ? FaultProxy.Reply.status(503) : reply;
+            });
+            TopUp row = f.topUp(700, uuid(), 202);
+            f.decide(row.id(), "confirmed", "withheld");
+            // Keep the row young, so that a slow machine cannot make it overdue early.
+            f.shopDatabase.sql().sql("UPDATE top_ups SET created_at=now()+interval '1 minute'").update();
+            Run young = f.run();
+            assertEquals("completed", young.status());
+            assertEquals(List.of(), young.discrepancies());
+
+            f.shopDatabase.sql().sql("UPDATE top_ups SET created_at=now()-interval '1 minute'").update();
+            Run overdue = f.run();
+            assertEquals("completed_with_issues", overdue.status());
+            assertEquals(1, overdue.discrepancies().size());
+            assertEquals("registration_pending", overdue.discrepancies().getFirst().reason());
+            assertEquals(row.id(), overdue.discrepancies().getFirst().shopRef());
+            f.requireBalance(0);
+        }
+    }
+
+    @Test
     @DisplayName("FR-4 run reporting")
     void runReporting() {
         try (Fixture f = new Fixture()) {
@@ -292,6 +320,128 @@ class RulesIT {
             // The startup scan is over, so only the timer can find this payment.
             Map<String, Object> payment = f.missed(100);
             Wait.until(Duration.ofSeconds(45), "the periodic recovery", () -> f.shopDatabase.count(
+                    "SELECT count(*) FROM entries WHERE top_up_id=?::uuid AND source='reconciliation'", payment.get("shopRef")) == 1);
+            f.requireBalance(100);
+        }
+    }
+
+    @Test
+    @DisplayName("FR-3 FR-4 004 FR-4 a malformed operator record is reported and the scan goes on")
+    void malformedRecord() {
+        try (Fixture f = new Fixture()) {
+            f.manualMode();
+            Map<String, Object> payment = f.missed(100);
+            // A record the shop cannot read comes before the real one on the same page.
+            f.proxy.editPages(page -> ((tools.jackson.databind.node.ArrayNode) page.get("payments"))
+                    .insertObject(0).put("unexpected", true));
+            Run run = f.run();
+            f.proxy.restore();
+            assertEquals("completed_with_issues", run.status());
+            assertEquals(List.of("invalid_record"), run.discrepancies().stream().map(Issue::reason).toList());
+            assertEquals(2, run.scanned());
+            assertEquals(List.of(payment.get("shopRef")), run.recovered().stream().map(e -> e.topUpId()).toList(),
+                    "the bad record hid the payment after it");
+            f.requireBalance(100);
+        }
+    }
+
+    @Test
+    @DisplayName("FR-3 NFR-1 004 FR-4 a record outside its page's bounds stops the scan without a credit")
+    void recordOutsidePage() {
+        try (Fixture f = new Fixture()) {
+            f.manualMode();
+            Map<String, Object> payment = f.missed(100);
+            f.proxy.editPages(page -> ((ObjectNode) page.get("payments").get(0)).put("sequence", page.get("upper").asLong() + 1));
+            Run stopped = f.run();
+            f.proxy.restore();
+            assertEquals("failed", stopped.status());
+            assertEquals("invalid_cursor", stopped.error());
+            assertTrue(stopped.recovered().isEmpty());
+            f.requireBalance(0);
+
+            Run next = f.run();
+            assertEquals("completed", next.status());
+            assertEquals(List.of(payment.get("shopRef")), next.recovered().stream().map(e -> e.topUpId()).toList());
+            f.requireBalance(100);
+        }
+    }
+
+    @Test
+    @DisplayName("NFR-1 NFR-2 004 FR-4 a run that cannot store its outcome is taken over once storage recovers")
+    void unrecordedOutcome() {
+        try (Fixture f = new Fixture()) {
+            f.manualMode();
+            Map<String, Object> payment = f.missed(100);
+            f.shopDatabase.sql().sql("""
+                    CREATE FUNCTION keep_running() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN RAISE EXCEPTION 'injected run status fault'; END $$""").update();
+            String block = "CREATE TRIGGER keep_running BEFORE UPDATE ON runs FOR EACH ROW WHEN (NEW.status <> 'running') "
+                    + "EXECUTE FUNCTION keep_running()";
+            String unblock = "DROP TRIGGER keep_running ON runs";
+
+            // The scan credits the payment, but the run cannot be marked finished.
+            f.shopDatabase.sql().sql(block).update();
+            String first = f.startRun().expect(202).as(Run.class).id();
+            awaitStorageFailure(f);
+            assertEquals("running", f.findRun(first).status());
+            f.requireBalance(100);
+
+            f.shopDatabase.sql().sql(unblock).update();
+            Run second = f.run();
+            assertEquals("completed", second.status());
+            assertEquals(1, second.duplicates());
+            Run taken = f.findRun(first);
+            assertEquals("interrupted", taken.status());
+            assertEquals(List.of(payment.get("shopRef")), taken.recovered().stream().map(e -> e.topUpId()).toList(),
+                    "the credit lost the run that made it");
+
+            // A run that already failed retries the record on another connection, and gives up as well.
+            f.shopDatabase.sql().sql(block).update();
+            f.proxy.intercept((call, next) -> call.isListing() ? FaultProxy.Reply.status(500) : next.forward(call));
+            String third = f.startRun().expect(202).as(Run.class).id();
+            awaitStorageFailure(f);
+            f.proxy.restore();
+            f.shopDatabase.sql().sql(unblock).update();
+            assertEquals("completed", f.run().status());
+            assertEquals("interrupted", f.findRun(third).status());
+
+            assertEquals(1, f.shopDatabase.count("SELECT count(*) FROM entries WHERE top_up_id=?::uuid", payment.get("shopRef")));
+            f.requireBalance(100);
+        }
+    }
+
+    /** Waits until the stuck run frees the lock; the next start then fails on the same trigger. */
+    private static void awaitStorageFailure(Fixture f) {
+        Wait.until(Duration.ofSeconds(15), "a start to fail on storage", () -> {
+            Client.Reply reply = f.startRun();
+            if (reply.status() == 409) {
+                return false;
+            }
+            reply.expectError(503, "storage_unavailable");
+            return true;
+        });
+    }
+
+    @Test
+    @DisplayName("FR-3 NFR-2 004 FR-4 a scheduled run that cannot start does not stop later scheduled runs")
+    void scheduledStartFailure() {
+        try (Fixture f = new Fixture()) {
+            f.manualMode();
+            f.killShop();
+            f.shopDatabase.sql().sql("""
+                    CREATE FUNCTION refuse_run() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN RAISE EXCEPTION 'injected run insert fault'; END $$""").update();
+            f.shopDatabase.sql().sql("CREATE TRIGGER refuse_run BEFORE INSERT ON runs FOR EACH ROW EXECUTE FUNCTION refuse_run()")
+                    .update();
+            f.startShop(true);
+            Wait.until(Duration.ofSeconds(10), "the startup run to fail",
+                    () -> f.shopLog().contains("automatic reconciliation could not start"));
+            assertEquals(0, f.shopDatabase.count("SELECT count(*) FROM runs"));
+            f.shopDatabase.sql().sql("DROP TRIGGER refuse_run ON runs").update();
+
+            // Only the timer can find this payment, so the schedule must have survived the failure.
+            Map<String, Object> payment = f.missed(100);
+            Wait.until(Duration.ofSeconds(45), "the next scheduled recovery", () -> f.shopDatabase.count(
                     "SELECT count(*) FROM entries WHERE top_up_id=?::uuid AND source='reconciliation'", payment.get("shopRef")) == 1);
             f.requireBalance(100);
         }

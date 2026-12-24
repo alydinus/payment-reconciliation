@@ -34,7 +34,7 @@ const langButton = (page, name) => page.locator(".lang-switch").getByRole("butto
 
 async function signInRu(page, role) {
   if (!secrets[role]) throw new Error("Set the browser test credentials or use npm run test:compose.");
-  await page.goto("/");
+  await page.goto("/sign-in");
   await page.getByLabel("Имя пользователя").fill(role);
   await page.getByLabel("Пароль").fill(secrets[role]);
   await page.getByRole("button", { name: "Войти" }).click();
@@ -93,13 +93,28 @@ function paymentRow(page, id) {
  * function is awaited. The request still reaches the shop, and nothing is written.
  */
 async function routeAccount(page, edit) {
-  const handler = async (route) => {
+  // A poll can still be inside route.fetch() when the test unroutes. Removing the handler
+  // then lets its late fulfill fail with "Route is already handled!", so stopping first
+  // sends new polls straight to the network and waits for the ones already in flight.
+  const inFlight = new Set();
+  let stopped = false;
+  const serve = async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
     return route.fulfill({ response, json: edit(await response.json()) });
   };
+  const handler = (route) => {
+    if (stopped) return route.fallback();
+    const call = serve(route);
+    inFlight.add(call);
+    return call.finally(() => inFlight.delete(call));
+  };
   await page.route("**/api/account", handler);
-  return () => page.unroute("**/api/account", handler);
+  return async () => {
+    stopped = true;
+    await Promise.allSettled([...inFlight]);
+    await page.unroute("**/api/account", handler);
+  };
 }
 
 /** Adds an unpaid order that exists in this browser only, so a Pay button is always there. */
@@ -163,10 +178,15 @@ async function expectRussianShop(page) {
 async function expectEnglishShop(page) {
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page).toHaveTitle("Northwire · Electronics");
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-  await expect(page.locator("#signin-title")).toHaveText("Your Northwire account");
   await expect(langButton(page, "EN")).toHaveAttribute("aria-pressed", "true");
   await expect(langButton(page, "RU")).toHaveAttribute("aria-pressed", "false");
+}
+
+/** The sign-in part of expectEnglishShop: the form lives on /sign-in. */
+async function expectEnglishSignIn(page) {
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/sign-in");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("#signin-title")).toHaveText("Your Northwire account");
 }
 
 /** The row count and the IDs in each account table, and the balance digits (its cents). */
@@ -212,12 +232,13 @@ test.describe("Russian by default", () => {
     expect(await page.evaluate(() => navigator.language)).toBe("en-US");
     await expectRussianShop(page);
     await expect(switcher(page)).toBeVisible();
-    await expect(page.locator("#signin-title")).toHaveText("Ваш аккаунт Northwire");
-    await expect(page.getByRole("button", { name: "Войти" })).toBeVisible();
     await expect(page.getByRole("searchbox", { name: "Поиск товаров" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Категории" }).getByRole("button", { name: "Все", exact: true }))
       .toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#catalog-title")).toHaveText("Каталог");
+    await page.goto("/sign-in");
+    await expect(page.locator("#signin-title")).toHaveText("Ваш аккаунт Northwire");
+    await expect(page.getByRole("button", { name: "Войти" })).toBeVisible();
 
     const operator = await browser.newPage();
     try {
@@ -248,11 +269,15 @@ test.describe("Russian by default", () => {
 
     await page.reload();
     await expectEnglishShop(page);
+    await page.goto("/sign-in");
+    await expectEnglishSignIn(page);
 
     const tab = await context.newPage();
     try {
       await tab.goto("/");
       await expectEnglishShop(tab);
+      await tab.goto("/sign-in");
+      await expectEnglishSignIn(tab);
     } finally {
       await tab.close();
     }
@@ -288,6 +313,8 @@ test.describe("Russian by default", () => {
           // The switcher still works for this view even if the choice cannot be saved.
           await langButton(page, "EN").click();
           await expect(page.locator("html")).toHaveAttribute("lang", "en");
+          // The header link opens the sign-in view without a reload, so the unsaved choice holds.
+          await page.locator("#header-sign-in").click();
           await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
         } finally {
           await page.close();
@@ -591,7 +618,9 @@ test.describe("Russian by default", () => {
     }
 
     await page.locator("#sign-out").click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/sign-in");
     await expect(page.locator("#login")).toBeVisible();
+    await expectNoOverflow(page);
     await signInRu(page, "admin");
     await expect(page.getByRole("button", { name: "Начать сверку" })).toBeVisible();
     await expect(page.locator("#runs article").first()).toBeVisible();
@@ -619,13 +648,19 @@ test.describe("Russian by default", () => {
     await page.keyboard.press("Enter");
     await expect(langButton(page, "EN")).toHaveAttribute("aria-pressed", "true");
     await expect(langButton(page, "RU")).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+    await expectEnglishShop(page);
     await expectFocusRing(page, en);
     await page.keyboard.press("Shift+Tab");
     await expectFocusRing(page, ru);
     await page.keyboard.press("Space");
     await expectRussianShop(page);
+    // The sign-in part: on /sign-in Username has the focus, and Shift+Tab reaches EN.
+    await page.goto("/sign-in");
+    await expect(page.getByLabel("Имя пользователя")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expectFocusRing(page, en);
+    await page.keyboard.press("Enter");
+    await expectEnglishSignIn(page);
 
     const operator = await browser.newPage();
     try {
@@ -660,7 +695,7 @@ test.describe("English pin of the 001 and 002 suites", () => {
     try {
       for (const [name, view] of views) {
         await test.step(name, async () => {
-          await view.goto("/");
+          await view.goto("/sign-in");
           await expect(view.locator("html")).toHaveAttribute("lang", "en");
           await expect(view.getByRole("button", { name: "Sign in" })).toBeVisible();
           await view.goto(operatorUrl + "/demo");

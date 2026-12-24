@@ -6,3 +6,4 @@ browser/test-results/
 target/
 frontend/node_modules/
 frontend/dist/
+frontend/coverage/

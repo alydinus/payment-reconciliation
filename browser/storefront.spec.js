@@ -23,7 +23,7 @@ const usd = (cents) => new Intl.NumberFormat("en-US", { style: "currency", curre
 
 async function signIn(page, role) {
   if (!secrets[role]) throw new Error("Set the browser test credentials or use npm run test:compose.");
-  await page.goto("/");
+  await page.goto("/sign-in");
   await page.getByLabel("Username").fill(role);
   await page.getByLabel("Password").fill(secrets[role]);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -43,13 +43,28 @@ async function signInOperator(page) {
  * function is awaited. Read only: the request still reaches the shop, and nothing is written.
  */
 async function routeAccount(page, edit) {
-  const handler = async (route) => {
+  // A poll can still be inside route.fetch() when the test unroutes. Removing the handler
+  // then lets its late fulfill fail with "Route is already handled!", so stopping first
+  // sends new polls straight to the network and waits for the ones already in flight.
+  const inFlight = new Set();
+  let stopped = false;
+  const serve = async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
     return route.fulfill({ response, json: edit(await response.json()) });
   };
+  const handler = (route) => {
+    if (stopped) return route.fallback();
+    const call = serve(route);
+    inFlight.add(call);
+    return call.finally(() => inFlight.delete(call));
+  };
   await page.route("**/api/account", handler);
-  return () => page.unroute("**/api/account", handler);
+  return async () => {
+    stopped = true;
+    await Promise.allSettled([...inFlight]);
+    await page.unroute("**/api/account", handler);
+  };
 }
 
 /** Collects every request the page makes from now on. */
@@ -93,7 +108,7 @@ async function expectNoPageOverflow(page) {
   expect(await overflowingElements(page)).toEqual([]);
 }
 
-test("002 AC-1 | a signed-out visitor sees the storefront and a sign-in panel", async ({ page }) => {
+test("002 AC-1 | a signed-out visitor sees the storefront and a sign-in link", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".site-header .brand-name")).toHaveText("Northwire");
   await expect(page.getByRole("searchbox", { name: "Search products" })).toBeVisible();
@@ -102,11 +117,12 @@ test("002 AC-1 | a signed-out visitor sees the storefront and a sign-in panel", 
   expect(await categories.getByRole("button").count()).toBeGreaterThanOrEqual(5);
   await expect(categories.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(await page.locator("li.product").count()).toBeGreaterThanOrEqual(8);
-  await expect(page.locator("#login")).toBeVisible();
-  await expect(page.getByLabel("Username")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByText("Orders and store credit appear here after sign-in.")).toBeVisible();
+  await expect(page.locator("#login")).toHaveCount(0);
+  await expect(page.getByLabel("Username")).toHaveCount(0);
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(0);
+  await expect(page.locator("#header-sign-in")).toHaveAttribute("href", "/sign-in");
+  await expect(page.locator("#sign-in-note")).toHaveCount(0);
   await expect(page.locator("#account")).toBeHidden();
   await expect(page.locator("#wallet-chip")).toHaveCount(0);
   await expect(page.locator("#identity")).toBeEmpty();
@@ -265,7 +281,9 @@ test("002 AC-9 | the shop, signed out, as a shopper and as admin, and the operat
   await expectNoPageOverflow(page);
 
   await page.locator("#sign-out").click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/sign-in");
   await expect(page.locator("#login")).toBeVisible();
+  await expectNoPageOverflow(page);
   await signIn(page, "admin");
   await expect(page.locator("#operator")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start reconciliation" })).toBeVisible();
@@ -289,8 +307,11 @@ test("002 FR-1 | signing out clears the catalog search", async ({ page }) => {
   await search.fill("lamp");
   await expect(products).toHaveCount(1);
   await page.locator("#sign-out").click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/sign-in");
   await expect(page.locator("#login")).toBeVisible();
-  // The next person starts from the full catalog.
+  // The next person starts from the full catalog. The brand link changes the page without a reload,
+  // because a reload would clear the search anyway and this check would prove nothing.
+  await page.locator(".site-header .brand").click();
   await expect(search).toHaveValue("");
   await expect(products).toHaveCount(total);
 });
