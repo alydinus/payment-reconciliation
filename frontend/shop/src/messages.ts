@@ -156,7 +156,7 @@ export const en: Messages = {
   },
   signIn: {
     title: "Your Northwire account",
-    intro: "Orders and store credit appear here after sign-in.",
+    intro: "Your orders and store credit appear on the storefront after sign-in.",
     detail: "Pay for open orders from your balance and keep every top-up and receipt in one place.",
     username: "Username",
     password: "Password",
@@ -267,7 +267,7 @@ export const ru: Messages = {
   },
   signIn: {
     title: "Ваш аккаунт Northwire",
-    intro: "Заказы и баланс появятся здесь после входа.",
+    intro: "После входа заказы и баланс появятся на витрине.",
     detail: "Оплачивайте открытые заказы с баланса и храните все пополнения и чеки в одном месте.",
     username: "Имя пользователя",
     password: "Пароль",

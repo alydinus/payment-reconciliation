@@ -86,7 +86,7 @@ test("005 AC-1 | a signed-out visitor sees the storefront with a sign-in link an
 
   // The header link is the only way to sign in from here: no note, no form.
   await expect(page.locator("#sign-in-note")).toHaveCount(0);
-  await expect(page.getByText("Orders and store credit appear here after sign-in.")).toHaveCount(0);
+  await expect(page.getByText("Your orders and store credit appear on the storefront after sign-in.")).toHaveCount(0);
   await expect(headerLink(page)).toHaveAttribute("href", "/sign-in");
   await expect(headerLink(page)).toHaveAttribute("id", "header-sign-in");
 
@@ -180,7 +180,7 @@ test("005 AC-14 | an old message is gone on a later visit, and a page change sta
   await page.evaluate(() => window.scrollTo(0, 1000));
   const scrolledTo = await page.evaluate(() => window.scrollY);
   expect(scrolledTo).toBeGreaterThan(0);
-  await page.locator("#header-sign-in").evaluate((link) => link.click());
+  await headerLink(page).evaluate((link) => link.click());
   await expect.poll(() => path(page)).toBe("/sign-in");
   await expect(page.locator("#login-feedback")).toBeEmpty();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -349,12 +349,12 @@ test("005 AC-10 | the sign-in page fits a 375 px phone in English and Russian, w
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(page).toHaveTitle("Northwire · Электроника");
   await expect(page.locator("#signin-title")).toHaveText("Ваш аккаунт Northwire");
-  await expect(page.getByText("Заказы и баланс появятся здесь после входа.")).toBeVisible();
+  await expect(page.getByText("После входа заказы и баланс появятся на витрине.")).toBeVisible();
   await expect(page.getByLabel("Имя пользователя")).toBeVisible();
   await expect(page.getByLabel("Пароль")).toBeVisible();
   await expect(page.getByRole("button", { name: "Войти" })).toBeVisible();
   const text = await page.locator("body").innerText();
-  for (const english of ["Sign in", "Username", "Password", "Your Northwire account", "Orders and store credit", "Northwire is a demo store"]) {
+  for (const english of ["Sign in", "Username", "Password", "Your Northwire account", "store credit", "Northwire is a demo store"]) {
     expect(text, english).not.toContain(english);
   }
   await expectNoPageOverflow(page);
@@ -362,7 +362,7 @@ test("005 AC-10 | the sign-in page fits a 375 px phone in English and Russian, w
 
   // The storefront's header link is translated too.
   await page.locator(".site-header .brand").click();
-  await expect(page.locator("#header-sign-in")).toHaveText("Войти");
+  await expect(page.locator(".site-header").getByRole("link", { name: "Войти", exact: true })).toHaveAttribute("id", "header-sign-in");
 });
 
 test("005 AC-10 | at 375 px the header's sign-in link is on screen and reachable by keyboard, in English and Russian", async ({ page }) => {
@@ -371,14 +371,15 @@ test("005 AC-10 | at 375 px the header's sign-in link is on screen and reachable
   await page.goto("/");
   for (const [language, name] of [["EN", "Sign in"], ["RU", "Войти"]]) {
     await page.locator(".lang-switch").getByRole("button", { name: language, exact: true }).click();
-    const link = page.locator("#header-sign-in");
-    await expect(link).toHaveText(name);
+    const link = page.locator(".site-header").getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("id", "header-sign-in");
     await expect(link).toBeVisible();
     const box = await link.boundingBox();
     expect(box.x, language).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width, language).toBeLessThanOrEqual(phone.width);
 
-    // From the brand, Tab passes the search field and reaches the link.
+    // From the brand, Tab passes the search field and reaches the link. A key press first, so the
+    // scripted focus on the brand counts as keyboard focus.
     await page.keyboard.press("Shift");
     await page.locator(".site-header .brand").focus();
     await page.keyboard.press("Tab");
