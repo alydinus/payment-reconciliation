@@ -80,5 +80,5 @@ Redesign both pages so the shop looks and feels like a real electronics store an
 - 2026-12-23 · Created.
 - 2026-12-23 · First review: the admin view drops the storefront, order rows never show catalog prices, 001 texts stay verbatim, and AC-10 and AC-11 were added.
 - 2026-12-24 · FR-7 and AC-12: the header gets a sign-in link to the panel, because the panel sits below the whole catalog and visitors could not find it.
-- 2026-12-24 · Superseded in part by spec 005: the sign-in form moved to its own page at `/sign-in`. FR-7 and AC-1 now describe the note and links, and AC-12 (the header link that scrolled to the form) is removed. Spec 005 AC-1, AC-2, AC-8 and AC-12 replace it.
+- 2026-12-24 · Superseded in part by spec 005: the sign-in form moved to its own page at `/sign-in`. FR-7 and AC-1 now describe the note and links (the note was later removed, see below), and AC-12 (the header link that scrolled to the form) is removed. Spec 005 AC-1, AC-2, AC-8 and AC-12 replace it.
 - 2026-12-24 · Spec 005: the storefront's sign-in note was removed at the owner's request. FR-7 and AC-1 changed.

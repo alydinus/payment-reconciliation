@@ -53,7 +53,6 @@ export interface Messages extends BaseMessages {
     username: string;
     password: string;
     submit: string;
-    /** The storefront note's link to the sign-in page. */
   };
   footer: {
     links: readonly string[];

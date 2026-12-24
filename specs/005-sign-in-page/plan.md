@@ -6,7 +6,7 @@ The shop page remains one single-page app with one script and one stylesheet (00
 
 | Path | Signed out | Signed in |
 |---|---|---|
-| `/` | Storefront, with a note and a link to `/sign-in` instead of the sign-in panel | Today's shopper storefront or admin back office |
+| `/` | Storefront with no sign-in panel or note. The header link leads to `/sign-in`. | Today's shopper storefront or admin back office |
 | `/sign-in` | Sign-in view: store header (brand, language switcher), the existing `SignInPanel`, footer | Replaced by `/` (`history.replaceState`) |
 
 A separate HTML page with its own bundle was rejected. Sign-in would then need a full page load and its own build entry, and the session state that `App.tsx` keeps (role, pending intents, feedback) would have to cross the page boundary.
@@ -20,9 +20,9 @@ A router library was rejected: two paths do not justify a dependency.
 | `shop/src/main/java/reconciliation/shop/ShopApplication.java` | `addViewController("/sign-in").setViewName("forward:/web/index.html")`. Nothing else on the server changes, and `RequestGuard` already allows a GET. |
 | `frontend/shop/src/route.ts` (new) | `usePath()`: reads `location.pathname`, listens to `popstate`, and exposes `go(path, { replace })`, which uses `history.pushState` or `replaceState` and updates its state. Only `/` and `/sign-in` exist. Any other value counts as `/`, but the server only ever serves those two. |
 | `frontend/shop/src/App.tsx` | Picks the view from the path and the role. Signed in on `/sign-in` → `go("/", { replace: true })`. Sign-in success → `go("/", { replace: true })`. `showRole(null)` → `go("/sign-in")`, keeping the existing feedback message. It is reached from sign-out, and from `request()` on a 401, a 403 or a different username in `/api/account`, which is how the 1-second poll notices other tabs. The existing state variable `history` is renamed `entries`, and every `pushState`/`replaceState` call stays in `route.ts`. |
-| `frontend/shop/src/Layout.tsx` | `SignInPanel` owns the Username ref and focuses it when it mounts, whatever led there (FR-9). `SiteHeader` gets a `variant: "store" | "sign-in"`. The sign-in variant shows only the brand and the language switcher. The header link becomes `<a id="header-sign-in" href="/sign-in">`, and the brand `<a href="/">` stays as it is. Both call `go()` on a plain primary click, and leave modifier and non-primary clicks to the browser. The brand therefore no longer reloads the page, so the search state and feedback survive. The `goToSignIn` scrolling is removed. `SignInPanel` loses `hidden`, and a new `SignInNote` holds the signed-out note and the link. |
-| `frontend/shop/src/messages.ts` | One new string per language for the note's link ("Sign in to see them" / "Войдите, чтобы увидеть их"). The existing note text stays. |
-| `frontend/shop/src/style.css` | Layout of the sign-in view: the panel centred in one column, plus the note on the storefront. |
+| `frontend/shop/src/Layout.tsx` | `SignInPanel` owns the Username ref and focuses it when it mounts, whatever led there (FR-9). `SiteHeader` gets a `variant: "store" | "sign-in"`. The sign-in variant shows only the brand and the language switcher. The header link becomes `<a id="header-sign-in" href="/sign-in">`, and the brand `<a href="/">` stays as it is. Both call `go()` on a plain primary click, and leave modifier and non-primary clicks to the browser. The brand therefore no longer reloads the page, so the search state and feedback survive. The `goToSignIn` scrolling is removed. `SignInPanel` loses `hidden`. |
+| `frontend/shop/src/messages.ts` | No new strings. The header link reuses `signIn.submit`, and the panel keeps its intro text. |
+| `frontend/shop/src/style.css` | Layout of the sign-in view: the panel centred in one column. |
 
 ## Invariants
 
@@ -56,7 +56,7 @@ Each of these changes, and nothing else in the three suites:
 |---|---|
 | `signIn` helpers in flows (14), storefront (26) and i18n (37) | Open `/sign-in` instead of `/`. |
 | 001 flows: AC-9 (233), AC-12 (274), FR-5 and FR-6 (383) | None. Their sign-out or session-change checks find the form and `#login-feedback` on `/sign-in`, where the app has moved. |
-| 002 AC-1 storefront (96–113) | The title becomes "…a sign-in link". `#login`, Username, Password and the button are expected **absent** on `/`. The note's link, with `href="/sign-in"`, and `#header-sign-in` are expected **present**. The other assertions stay. |
+| 002 AC-1 storefront (96–113) | The title becomes "…a sign-in link". `#login`, Username, Password and the button are expected **absent** on `/`. `#header-sign-in`, with `href="/sign-in"`, is expected **present**, and `#sign-in-note` **absent**. The other assertions stay. |
 | 002 AC-9 storefront (256–281) | After sign-out (268), `#login` is checked on `/sign-in`, which is also checked for overflow. The signed-out storefront check at `/` stays. |
 | 002 FR-1 storefront (283–296) | After sign-out (292), `#login` is visible on `/sign-in`, then the test goes to `/` and checks that the search is cleared and the product count is back. |
 | 002 AC-12 storefront (404–436) | Removed. 005 AC-2, AC-8 and AC-12 replace it. |
