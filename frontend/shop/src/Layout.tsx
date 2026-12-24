@@ -122,7 +122,7 @@ export function SignInPanel({ busy, feedback, onSubmit }: SignInProps) {
   return (
     <section id="sign-in" className="signin" aria-labelledby="signin-title">
       <div className="signin-copy">
-        <h2 id="signin-title" className="section-title">{t.signIn.title}</h2>
+        <h1 id="signin-title" className="section-title">{t.signIn.title}</h1>
         <p>{t.signIn.intro}</p>
         <p className="signin-detail">{t.signIn.detail}</p>
       </div>

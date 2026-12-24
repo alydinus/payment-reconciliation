@@ -88,4 +88,10 @@ Spec 004 (PR #4) has component tests for the shop's sign-in that render the app 
   - 003 AC-11 checks the storefront by keyboard on `/`, then opens `/sign-in`: Username has focus, Shift+Tab reaches EN with a focus ring, and Enter switches the form to English.
   - 003 AC-3 reaches the form through the header link, because a reload would lose the language that throwing storage could not save.
   - 002 FR-1 returns to `/` through the brand link, because a reload would clear the search anyway.
+- 2026-12-24 · Code review 2:
+  - `go()` scrolls to the top after the push, so Back returns to the storefront where the visitor left it.
+  - The redirect off `/sign-in` also checks `currentRole`, so an ended session never depends on React rendering role and path together.
+  - A sign-in reply that arrives after the visitor left `/sign-in` sets no message.
+  - The sign-in title is the page's `h1`.
+  - Known: a reload on `/sign-in` with a role left in the tab but an expired cookie shows the storefront briefly before the 401 leads back to `/sign-in`.
 

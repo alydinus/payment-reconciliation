@@ -29,12 +29,16 @@ export function usePath(): Path {
  * address and the view cannot disagree. Going to the page already shown adds no history entry.
  */
 export function go(path: Path, { replace = false }: { replace?: boolean } = {}) {
-  // A new page starts at its top, as a reload did. Replacing keeps the place: it only corrects the address.
-  if (!replace) window.scrollTo(0, 0);
-  if (path === window.location.pathname && !replace) return;
+  if (path === window.location.pathname && !replace) {
+    window.scrollTo(0, 0);
+    return;
+  }
   if (replace) window.history.replaceState(null, "", path);
   else window.history.pushState(null, "", path);
   for (const listener of listeners) listener();
+  // A new page starts at its top, as a reload did. Scrolling after the push lets the browser keep the
+  // old page's position for Back. Replacing keeps the place: it only corrects the address.
+  if (!replace) window.scrollTo(0, 0);
 }
 
 /** A link's click handler: a plain primary click stays in the page, anything else is the browser's. */

@@ -99,7 +99,8 @@ export function App() {
     try {
       const reply = await request("/login", values);
       if (!reply.ok) {
-        setLoginFeedback((t) => t.feedback.signInFailed);
+        // A visitor who already left the sign-in page gets no message to find on a later visit (AC-14).
+        if (window.location.pathname === "/sign-in") setLoginFeedback((t) => t.feedback.signInFailed);
         return;
       }
       form.reset();
@@ -109,7 +110,7 @@ export function App() {
       go("/", { replace: true });
       await refresh();
     } catch {
-      setLoginFeedback((t) => t.feedback.signInError);
+      if (window.location.pathname === "/sign-in") setLoginFeedback((t) => t.feedback.signInError);
     } finally {
       setBusy(false);
     }
@@ -146,7 +147,9 @@ export function App() {
   // Signed in, the sign-in page is not shown: the address is replaced by "/" below.
   const signInPage = !role && path === "/sign-in";
   useEffect(() => {
-    if (role && path === "/sign-in") go("/", { replace: true });
+    // currentRole is updated before showRole(null) navigates, so a render that already has the new
+    // path but still the old role cannot send an ended session back to the storefront.
+    if (role && currentRole.current && path === "/sign-in") go("/", { replace: true });
   }, [role, path]);
   // A message on the sign-in page lasts until the visitor leaves for the storefront (AC-14).
   useEffect(() => {

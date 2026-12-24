@@ -183,13 +183,39 @@ test("005 AC-14 | an old message is gone on a later visit, and a page change sta
   await page.locator(".site-header .brand").click();
   await expect.poll(() => path(page)).toBe("/");
 
-  // The note sits below the catalog: following its link must not leave the sign-in page scrolled.
+  // At the default 1280x720 the note sits below the catalog, so reaching it scrolls the page.
   await page.locator("#sign-in-note").scrollIntoViewIfNeeded();
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const noteAt = await page.evaluate(() => window.scrollY);
+  expect(noteAt).toBeGreaterThan(0);
   await page.locator("#sign-in-note").getByRole("link").click();
   await expect.poll(() => path(page)).toBe("/sign-in");
   await expect(page.locator("#login-feedback")).toBeEmpty();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  // Back returns to the storefront where the visitor left it.
+  await page.goBack();
+  await expect.poll(() => path(page)).toBe("/");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(noteAt);
+});
+
+test("005 AC-14 | a sign-in that fails after the visitor left leaves no message for the next visit", async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route("**/login", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/sign-in");
+  await submitSignIn(page, "shopper", "not-the-password");
+  await page.locator(".site-header .brand").click();
+  await expect.poll(() => path(page)).toBe("/");
+  const reply = page.waitForResponse("**/login");
+  release();
+  expect((await reply).status()).toBe(401);
+  await page.unroute("**/login");
+  await headerLink(page).click();
+  await expect.poll(() => path(page)).toBe("/sign-in");
+  await expect(page.locator("#login-feedback")).toBeEmpty();
 });
 
 test("005 AC-5 and AC-12 | signing out leads to the sign-in page with Username focused", async ({ page }) => {
