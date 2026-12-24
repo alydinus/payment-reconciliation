@@ -11,7 +11,7 @@ const secrets = {
 
 async function signIn(page, role) {
   if (!secrets[role]) throw new Error("Set the browser test credentials or use npm run test:compose.");
-  await page.goto("/");
+  await page.goto("/sign-in");
   await page.getByLabel("Username").fill(role);
   await page.getByLabel("Password").fill(secrets[role]);
   await page.getByRole("button", { name: "Sign in" }).click();

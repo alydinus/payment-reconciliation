@@ -83,4 +83,9 @@ Spec 004 (PR #4) has component tests for the shop's sign-in that render the app 
   - The Username ref and its focus effect live in `SignInPanel` (`Layout.tsx`), whose mount covers every way in (FR-9).
   - Sign-out and an ended session push `/sign-in`, so Back from there shows the signed-out storefront.
   - `route.ts` uses `useSyncExternalStore`, and `followLink` holds the plain-click rule for both header links.
+- 2026-12-24 · As built (T-03):
+  - `expectRussianShop` had no sign-in part, so only `expectEnglishShop` was split, adding `expectEnglishSignIn`.
+  - 003 AC-11 checks the storefront by keyboard on `/`, then opens `/sign-in`: Username has focus, Shift+Tab reaches EN with a focus ring, and Enter switches the form to English.
+  - 003 AC-3 reaches the form through the header link, because a reload would lose the language that throwing storage could not save.
+  - 002 FR-1 returns to `/` through the brand link, because a reload would clear the search anyway.
 

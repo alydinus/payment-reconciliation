@@ -23,7 +23,7 @@ const usd = (cents) => new Intl.NumberFormat("en-US", { style: "currency", curre
 
 async function signIn(page, role) {
   if (!secrets[role]) throw new Error("Set the browser test credentials or use npm run test:compose.");
-  await page.goto("/");
+  await page.goto("/sign-in");
   await page.getByLabel("Username").fill(role);
   await page.getByLabel("Password").fill(secrets[role]);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -93,7 +93,7 @@ async function expectNoPageOverflow(page) {
   expect(await overflowingElements(page)).toEqual([]);
 }
 
-test("002 AC-1 | a signed-out visitor sees the storefront and a sign-in panel", async ({ page }) => {
+test("002 AC-1 | a signed-out visitor sees the storefront and a sign-in link", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".site-header .brand-name")).toHaveText("Northwire");
   await expect(page.getByRole("searchbox", { name: "Search products" })).toBeVisible();
@@ -102,10 +102,12 @@ test("002 AC-1 | a signed-out visitor sees the storefront and a sign-in panel", 
   expect(await categories.getByRole("button").count()).toBeGreaterThanOrEqual(5);
   await expect(categories.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(await page.locator("li.product").count()).toBeGreaterThanOrEqual(8);
-  await expect(page.locator("#login")).toBeVisible();
-  await expect(page.getByLabel("Username")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("#login")).toHaveCount(0);
+  await expect(page.getByLabel("Username")).toHaveCount(0);
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Sign in to see them" })).toHaveAttribute("href", "/sign-in");
+  await expect(page.locator("#header-sign-in")).toBeVisible();
   await expect(page.getByText("Orders and store credit appear here after sign-in.")).toBeVisible();
   await expect(page.locator("#account")).toBeHidden();
   await expect(page.locator("#wallet-chip")).toHaveCount(0);
@@ -265,7 +267,9 @@ test("002 AC-9 | the shop, signed out, as a shopper and as admin, and the operat
   await expectNoPageOverflow(page);
 
   await page.locator("#sign-out").click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/sign-in");
   await expect(page.locator("#login")).toBeVisible();
+  await expectNoPageOverflow(page);
   await signIn(page, "admin");
   await expect(page.locator("#operator")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start reconciliation" })).toBeVisible();
@@ -289,8 +293,10 @@ test("002 FR-1 | signing out clears the catalog search", async ({ page }) => {
   await search.fill("lamp");
   await expect(products).toHaveCount(1);
   await page.locator("#sign-out").click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/sign-in");
   await expect(page.locator("#login")).toBeVisible();
-  // The next person starts from the full catalog.
+  // The next person starts from the full catalog. The brand link keeps the page, so nothing is reloaded.
+  await page.locator(".site-header .brand").click();
   await expect(search).toHaveValue("");
   await expect(products).toHaveCount(total);
 });
@@ -398,40 +404,6 @@ test("002 AC-11 | focus is visible, art is hidden from assistive technology and 
     expect(await button.evaluate((node) => getComputedStyle(node).transitionDuration)).toBe("0s");
   } finally {
     await operator.close();
-  }
-});
-
-test("002 AC-12 | the header's sign-in link takes a visitor to the sign-in form", async ({ page, browser }) => {
-  // At this size the catalog keeps the form below the fold, so the link has to scroll.
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/");
-  const link = page.locator(".site-header").getByRole("link", { name: "Sign in" });
-  await expect(link).toBeVisible();
-  await expect(page.getByLabel("Username")).not.toBeInViewport();
-  await link.click();
-  await expect(page.getByLabel("Username")).toBeFocused();
-  await expect(page.locator("#sign-in")).toBeInViewport();
-  // A link, not a button: the panel's submit stays the only "Sign in" button.
-  await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(1);
-
-  // The same from the keyboard: Enter on the link.
-  await page.goto("/");
-  await expect(page.getByLabel("Username")).not.toBeInViewport();
-  await link.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByLabel("Username")).toBeFocused();
-  await expect(page.locator("#sign-in")).toBeInViewport();
-
-  await signIn(page, "shopper");
-  await expect(page.locator("#header-sign-in")).toHaveCount(0);
-  await page.locator("#sign-out").click();
-  await expect(link).toBeVisible();
-  const admin = await browser.newPage();
-  try {
-    await signIn(admin, "admin");
-    await expect(admin.locator("#header-sign-in")).toHaveCount(0);
-  } finally {
-    await admin.close();
   }
 });
 
