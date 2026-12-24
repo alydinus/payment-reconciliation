@@ -111,7 +111,7 @@ The matrix has one table per source: UF-1 to UF-10, then 001, 002, 003 and 004 F
 
 This is Node 22 with no dependencies. It has two subcommands and a test, `scripts/coverage-check.test.mjs`, run with `node --test scripts`.
 
-- `trace`. It parses the matrix and checks that each referenced file exists and contains the title as a literal string: a JUnit `@DisplayName`, or a Vitest or Playwright `test("…"` or `describe("…"` title. It also parses the FR, NFR and AC tables of `specs/00{1,2,3,4}-*/spec.md` and the UF table of 004, and requires every ID in the matrix. It exits non-zero and lists every problem (AC-4).
+- `trace`. It parses the matrix and checks that each referenced file exists and contains the title as a literal string: a JUnit `@DisplayName`, or a Vitest or Playwright `test("…"` or `describe("…"` title. It also parses the FR, NFR and AC tables of `specs/NNN-*/spec.md` and the UF table of 004, and requires every ID in the matrix. It exits non-zero and lists every problem (AC-4).
 - `floor --java <jacoco.xml> --pages <coverage-summary.json>`. It compares raw coverage against `coverage-floor.json` (`{ "java": { "line": 93, "branch": 85 }, "pages": { "line": 85 } }`, raised to the measured values at close). With `--list-uncovered`, it prints every uncovered line and every partly covered branch whose method is not in `coverage-exclusions.json`, for the AC-5 check at close. On a fall below a floor it exits non-zero and names the metric (AC-8).
 
 ### CI (`.github/workflows/tests.yml`)

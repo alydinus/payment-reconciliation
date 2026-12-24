@@ -41,7 +41,7 @@ CI runs all of this and fails when a floor is not met, when an uncovered line is
 | Java tests | 81 | 204 | |
 | Page unit and component tests | 122 | 299 | |
 
-Floors are the measured values rounded down. They only move up: raise `coverage-floor.json` when coverage rises.
+Floors are the measured values rounded down. They only move up: raise `coverage-floor.json` when coverage rises. The Java branch floor stays at 88, because runs differ by a few timing-dependent branches and 89 would leave a margin of one.
 
 ## Cost
 

@@ -188,13 +188,13 @@ class RulesIT {
             });
             TopUp row = f.topUp(700, uuid(), 202);
             f.decide(row.id(), "confirmed", "withheld");
-            // Move the start time far from the 10-second limit, so that a slow machine cannot cross it.
-            f.shopDatabase.sql().sql("UPDATE top_ups SET created_at=now()+interval '1 minute'").update();
+            // Restart the 10 seconds, so that the setup above does not use them up.
+            f.shopDatabase.sql().sql("UPDATE top_ups SET created_at=now()").update();
             Run young = f.run();
             assertEquals("completed", young.status());
             assertEquals(List.of(), young.discrepancies());
 
-            f.shopDatabase.sql().sql("UPDATE top_ups SET created_at=now()-interval '1 minute'").update();
+            f.shopDatabase.sql().sql("UPDATE top_ups SET created_at=now()-interval '11 seconds'").update();
             Run overdue = f.run();
             assertEquals("completed_with_issues", overdue.status());
             assertEquals(1, overdue.discrepancies().size());
