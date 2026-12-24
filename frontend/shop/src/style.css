@@ -90,7 +90,7 @@ button:disabled { cursor: default; opacity: .6; }
 .office-tag {
   padding: .15rem .55rem; border: 1px solid var(--line-on-dark); border-radius: .3rem; color: #C9D3DE; font-size: .8125rem;
 }
-.site-header-office .lang-switch { margin-left: auto; }
+.site-header-office .lang-switch, .site-header-signin .lang-switch { margin-left: auto; }
 /* RU and EN: a compact segmented control. The global :focus-visible ring applies unchanged. */
 .lang-switch {
   /* Same layout as .lang-switch in operator/src/style.css: change both together. */
@@ -191,6 +191,17 @@ main { padding-block: 1.25rem 3rem; }
 #login { display: grid; gap: .85rem; }
 #login button { justify-self: start; min-width: 8rem; }
 #login-feedback { color: var(--danger); font-weight: 600; }
+
+/* Sign-in page: the panel alone, centred in one column. */
+.signin-page { padding-block: clamp(1.5rem, 6vw, 4rem); }
+.signin-page .signin { grid-template-columns: minmax(0, 1fr); max-width: 32rem; margin-inline: auto; }
+
+/* Signed-out storefront: a pointer to the sign-in page where the account appears after sign-in. */
+.signin-note {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem); border-top: 4px solid var(--brand); background: var(--surface);
+}
+.signin-note a { font-weight: 650; }
 
 /* Panels */
 .panel { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }

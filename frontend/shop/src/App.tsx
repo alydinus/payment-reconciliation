@@ -3,7 +3,8 @@ import { flushSync } from "react-dom";
 import { AccountView } from "./AccountView";
 import { send, type Account, type Reply, type Request, type RunList } from "./api";
 import { Feedback, useSay } from "./components";
-import { SignInPanel, SiteFooter, SiteHeader } from "./Layout";
+import { SignInNote, SignInPanel, SiteFooter, SiteHeader } from "./Layout";
+import { go, usePath } from "./route";
 import { RunsView } from "./RunsView";
 import { Storefront } from "./Storefront";
 
@@ -12,7 +13,8 @@ const ROLE_KEY = "shop-role";
 export function App() {
   const [role, setRole] = useState(() => sessionStorage.getItem(ROLE_KEY));
   const [account, setAccount] = useState<Account>();
-  const [history, setHistory] = useState<RunList>();
+  const [entries, setEntries] = useState<RunList>();
+  const path = usePath();
   const [loginFeedback, setLoginFeedback] = useSay();
   const [refreshFeedback, setRefreshFeedback] = useSay();
   const [busy, setBusy] = useState(false);
@@ -23,7 +25,6 @@ export function App() {
   const currentRole = useRef(role);
   const latestAccount = useRef<Account>(undefined);
   const refreshVersion = useRef(0);
-  const username = useRef<HTMLInputElement>(null);
   const search = useRef<HTMLInputElement>(null);
 
   const showRole = useCallback((next: string | null) => {
@@ -35,11 +36,13 @@ export function App() {
     else sessionStorage.removeItem(ROLE_KEY);
     setRole(next);
     setAccount(undefined);
-    setHistory(undefined);
+    setEntries(undefined);
     setRefreshFeedback(null);
     if (!next) {
       setQuery("");
       setCategory(null);
+      // Signing out and every ended session lead to the sign-in page, which keeps the login feedback.
+      go("/sign-in");
     }
   }, [setRefreshFeedback]);
 
@@ -63,7 +66,7 @@ export function App() {
       const reply = await request<Account & RunList>(user === "admin" ? "/api/reconciliations" : "/api/account");
       if (version !== refreshVersion.current) return;
       if (!reply.ok) throw new Error("Refresh failed");
-      if (user === "admin") setHistory(reply.data as RunList);
+      if (user === "admin") setEntries(reply.data as RunList);
       else {
         latestAccount.current = reply.data as Account;
         setAccount(latestAccount.current);
@@ -102,6 +105,8 @@ export function App() {
       form.reset();
       setLoginFeedback(null);
       showRole(String(values.username));
+      // Replaced, so Back from the storefront does not return to the form.
+      go("/", { replace: true });
       await refresh();
     } catch {
       setLoginFeedback((t) => t.feedback.signInError);
@@ -129,9 +134,8 @@ export function App() {
     try {
       const reply = await request("/logout", {});
       if (!reply.ok) throw new Error("Sign-out failed");
-      // The username field can only take the focus once it is visible again.
-      flushSync(() => showRole(null));
-      username.current?.focus();
+      // The sign-in page focuses Username when it appears.
+      showRole(null);
     } catch {
       setRefreshFeedback((t) => t.feedback.signOutError);
     } finally {
@@ -139,25 +143,32 @@ export function App() {
     }
   }
 
+  // Signed in, the sign-in page is not shown: the address is replaced by "/" below.
+  const signInPage = !role && path === "/sign-in";
+  useEffect(() => {
+    if (role && path === "/sign-in") go("/", { replace: true });
+  }, [role, path]);
+
   const admin = role === "admin";
 
   return (
     <>
-      <SiteHeader role={role} busy={busy} onSignOut={signOut} account={account}
-        query={query} onQuery={setQuery} onSearch={showResults} searchRef={search} usernameRef={username} />
-      <main className={admin ? "office" : "store"}>
+      <SiteHeader variant={signInPage ? "sign-in" : "store"} role={role} busy={busy} onSignOut={signOut} account={account}
+        query={query} onQuery={setQuery} onSearch={showResults} searchRef={search} />
+      <main className={signInPage ? "signin-page" : admin ? "office" : "store"}>
         <Feedback id="refresh-feedback" say={refreshFeedback} />
-        {!admin && (
+        {!admin && !signInPage && (
           <Storefront query={query} category={category} onCategory={setCategory}
             onClear={clearFilters} />
         )}
-        <SignInPanel hidden={Boolean(role)} busy={busy} feedback={loginFeedback} onSubmit={signIn} usernameRef={username} />
+        {signInPage && <SignInPanel busy={busy} feedback={loginFeedback} onSubmit={signIn} />}
+        {!role && !signInPage && <SignInNote />}
         {/* The key drops one identity's feedback and pending clicks before another one is shown. */}
         <div id="account" hidden={!role || admin}>
           <AccountView key={role} user={role ?? ""} account={account} latest={latestAccount} request={request} refresh={refresh} />
         </div>
         <div id="operator" hidden={!admin}>
-          <RunsView key={role} history={history} request={request} refresh={refresh} />
+          <RunsView key={role} history={entries} request={request} refresh={refresh} />
         </div>
       </main>
       <SiteFooter admin={admin} />

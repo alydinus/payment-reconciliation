@@ -78,3 +78,9 @@ Spec 004 (PR #4) has component tests for the shop's sign-in that render the app 
 
 - 2026-12-24 · Created.
 - 2026-12-24 · Spec review 1: an exact list of existing test changes, routing for the brand link, focus on every entry to the sign-in view, the `history` variable renamed, and server path checks in `PagesIT`.
+- 2026-12-24 · As built (T-02):
+  - On `/sign-in` the hidden `#account` and `#operator` (with `#balance`), `#refresh-feedback`, `#identity` and `#sign-out` stay in the DOM, so 001's checks of an ended session hold unchanged.
+  - The Username ref and its focus effect live in `SignInPanel` (`Layout.tsx`), whose mount covers every way in (FR-9).
+  - Sign-out and an ended session push `/sign-in`, so Back from there shows the signed-out storefront.
+  - `route.ts` uses `useSyncExternalStore`, and `followLink` holds the plain-click rule for both header links.
+

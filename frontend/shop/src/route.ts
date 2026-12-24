@@ -1,0 +1,45 @@
+import { useSyncExternalStore, type MouseEvent } from "react";
+
+/** The shop's two pages. Any other address counts as the storefront; the server serves only these. */
+export type Path = "/" | "/sign-in";
+
+const listeners = new Set<() => void>();
+
+function current(): Path {
+  return window.location.pathname === "/sign-in" ? "/sign-in" : "/";
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  // Back and Forward change the address without going through go().
+  window.addEventListener("popstate", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("popstate", listener);
+  };
+}
+
+/** The current page, updated by go() and by Back and Forward. */
+export function usePath(): Path {
+  return useSyncExternalStore(subscribe, current);
+}
+
+/**
+ * Shows another page without a reload. The only place that writes the browser history, so the
+ * address and the view cannot disagree. Going to the page already shown adds no history entry.
+ */
+export function go(path: Path, { replace = false }: { replace?: boolean } = {}) {
+  if (path === window.location.pathname && !replace) return;
+  if (replace) window.history.replaceState(null, "", path);
+  else window.history.pushState(null, "", path);
+  for (const listener of listeners) listener();
+}
+
+/** A link's click handler: a plain primary click stays in the page, anything else is the browser's. */
+export function followLink(path: Path) {
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    go(path);
+  };
+}

@@ -53,6 +53,8 @@ export interface Messages extends BaseMessages {
     username: string;
     password: string;
     submit: string;
+    /** The storefront note's link to the sign-in page. */
+    noteLink: string;
   };
   footer: {
     links: readonly string[];
@@ -161,6 +163,7 @@ export const en: Messages = {
     username: "Username",
     password: "Password",
     submit: "Sign in",
+    noteLink: "Sign in to see them",
   },
   footer: {
     links: ["Free delivery over $50", "30-day returns", "Two-year warranty", "Help centre"],
@@ -272,6 +275,7 @@ export const ru: Messages = {
     username: "Имя пользователя",
     password: "Пароль",
     submit: "Войти",
+    noteLink: "Войдите, чтобы увидеть их",
   },
   footer: {
     links: ["Бесплатная доставка от " + wholeMoney("ru").format(50), "Возврат в течение 30 дней", "Гарантия 2 года",

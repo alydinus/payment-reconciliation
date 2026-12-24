@@ -1,7 +1,7 @@
 # 005 · Tasks
 
-- [ ] T-01 [P] The server serves the shop page at `/sign-in`. AC-9 (server), AC-13. Files: `shop/src/main/java/reconciliation/shop/ShopApplication.java`, `acceptance/src/test/java/reconciliation/acceptance/PagesIT.java`. Done when `PagesIT` requires the page at `/sign-in` and `/sign-in?next=x`, gets 404 at `/sign-in/` and `/other`, and passes. Owner: main session (one line plus the test). No dependencies.
-- [ ] T-02 [P] Sign-in page in the shop app, and its tests. FR-1 to FR-9, AC-1 to AC-8, AC-10, AC-12. Files:
+- [x] T-01 [P] The server serves the shop page at `/sign-in`. AC-9 (server), AC-13. Files: `shop/src/main/java/reconciliation/shop/ShopApplication.java`, `acceptance/src/test/java/reconciliation/acceptance/PagesIT.java`. Done when `PagesIT` requires the page at `/sign-in` and `/sign-in?next=x`, gets 404 at `/sign-in/` and `/other`, and passes. Owner: main session (one line plus the test). No dependencies.
+- [x] T-02 [P] Sign-in page in the shop app, and its tests. FR-1 to FR-9, AC-1 to AC-8, AC-10, AC-12. Files:
   - new `frontend/shop/src/route.ts`;
   - `frontend/shop/src/App.tsx`, `Layout.tsx`, `messages.ts` (both languages) and `style.css`;
   - new `browser/signin.spec.js`.
