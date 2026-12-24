@@ -11,6 +11,12 @@ final class Credits {
     private record StoredTopUp(String username, String currency, String status, long amountCents, String operatorId) {
     }
 
+    /**
+     * How long a scan accepts that a registration is still under way. The first call to the operator
+     * and the binding of its reply end well within it.
+     */
+    private static final int REGISTRATION_GRACE_SECONDS = 10;
+
     private Credits() {
     }
 
@@ -24,9 +30,12 @@ final class Credits {
     static Outcome observe(Database database, ObservedPayment payment, String runId, Duration limit) {
         return database.transact(limit, sql -> {
             Outcome outcome = apply(sql, payment, runId);
-            // A notification that beats the registration is retried, so only a scan reports it.
-            boolean reported = outcome != Outcome.APPLIED && outcome != Outcome.DUPLICATE
-                    && !(outcome == Outcome.REGISTRATION_PENDING && runId == null);
+            boolean reported = switch (outcome) {
+                case APPLIED, DUPLICATE -> false;
+                // A notification that beats the registration is retried, so only a scan reports it.
+                case REGISTRATION_PENDING -> runId != null && isRegistrationOverdue(sql, payment.shopRef());
+                default -> true;
+            };
             if (reported) {
                 sql.sql("INSERT INTO discrepancies (run_id,shop_ref,payment_id,reason) VALUES (?::uuid,?,?,?)")
                         .params(runId, References.orEmpty(payment.shopRef()), References.orEmpty(payment.paymentId()), outcome.code())
@@ -34,6 +43,11 @@ final class Credits {
             }
             return outcome;
         });
+    }
+
+    private static boolean isRegistrationOverdue(JdbcClient sql, String shopRef) {
+        return sql.sql("SELECT created_at < clock_timestamp() - make_interval(secs => ?) FROM top_ups WHERE id=?::uuid")
+                .params(REGISTRATION_GRACE_SECONDS, shopRef).query(Boolean.class).single();
     }
 
     private static Outcome apply(JdbcClient sql, ObservedPayment payment, String runId) {
