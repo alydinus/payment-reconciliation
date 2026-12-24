@@ -56,7 +56,7 @@ Each of these changes, and nothing else in the three suites:
 |---|---|
 | `signIn` helpers in flows (14), storefront (26) and i18n (37) | Open `/sign-in` instead of `/`. |
 | 001 flows: AC-9 (233), AC-12 (274), FR-5 and FR-6 (383) | None. Their sign-out or session-change checks find the form and `#login-feedback` on `/sign-in`, where the app has moved. |
-| 002 AC-1 storefront (96–113) | The title becomes "…a sign-in link". `#login`, Username, Password and the button are expected **absent** on `/`. `#header-sign-in`, with `href="/sign-in"`, is expected **present**, and `#sign-in-note` **absent**. The other assertions stay. |
+| 002 AC-1 storefront (96–115) | The title becomes "…a sign-in link". `#login`, Username, Password and the button are expected **absent** on `/`. `#header-sign-in`, with `href="/sign-in"`, is expected **present**, and `#sign-in-note` **absent**. The other assertions stay. |
 | 002 AC-9 storefront (256–281) | After sign-out (268), `#login` is checked on `/sign-in`, which is also checked for overflow. The signed-out storefront check at `/` stays. |
 | 002 FR-1 storefront (283–296) | After sign-out (292), `#login` is visible on `/sign-in`, then the test goes to `/` and checks that the search is cleared and the product count is back. |
 | 002 AC-12 storefront (404–436) | Removed. 005 AC-2, AC-8 and AC-12 replace it. |

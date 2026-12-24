@@ -12,6 +12,8 @@
 
 Review: T-01 to T-03 together, three rounds, then the final feature round.
 
+- [x] T-05 Remove the storefront's sign-in note, at the owner's request. FR-2, AC-1, AC-10. Specs 005 and 002 amended first. Files: `frontend/shop/src/App.tsx`, `Layout.tsx`, `messages.ts` and `style.css`; `browser/signin.spec.js` and `storefront.spec.js`. Done when the note is gone, the header link is checked at 375 px, and the full suite passes. Owner: main session, then three review rounds and a final review. Added 2026-12-24.
+
 ## Verification · 2026-12-24
 
 - Every new test failed first and passed after its change:
@@ -26,4 +28,9 @@ Review: T-01 to T-03 together, three rounds, then the final feature round.
   - Round 2: Back keeps its scroll place, late sign-in replies are ignored, the redirect is guarded, and the page has an `h1`.
   - Round 3: `currentPath()` is shared, the CSS has one column, spec 002's spec and plan are amended, and the late-reply test waits for the reply to be handled.
 - Final feature review: no blockers or majors. It led to: AC-8 checks that sign-in does not grow the history, the plan's test table has AC-14, plan rows are corrected, 002 plan.md is marked inline, FR-9 is in numeric order, and `frontend/coverage/` is ignored.
+- T-05 (note removal):
+  - The AC-1 tests failed before the note was removed.
+  - 122 unit tests pass.
+  - `npm run test:compose`: 43 passed. One earlier run hit the known 001 2-second visibility flake at 2008 ms, and the rerun passed.
+  - Three review rounds and a final review found no blockers. The one major was plan drift, now fixed. The sign-in intro now says orders appear on the storefront.
 

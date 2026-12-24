@@ -40,6 +40,7 @@ async function expectSignInView(page) {
   await expect.poll(() => path(page)).toBe("/sign-in");
   await expect(page.locator("#login")).toBeVisible();
   await expect(page.locator("#signin-title")).toHaveText("Your Northwire account");
+  await expect(page.getByText("Your orders and store credit appear on the storefront after sign-in.")).toBeVisible();
   await expect(page.locator(".site-header .brand")).toBeVisible();
   await expect(page.locator(".lang-switch")).toBeVisible();
   await expect(page.locator("li.product")).toHaveCount(0);
