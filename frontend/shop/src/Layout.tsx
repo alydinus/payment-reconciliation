@@ -67,6 +67,8 @@ export function SiteHeader({ role, busy, onSignOut, account, query, onQuery, onS
   const shopper = Boolean(role);
   // The browser's own jump to #sign-in takes focus away, so the link scrolls and focuses itself.
   function goToSignIn(event: MouseEvent<HTMLAnchorElement>) {
+    // Ctrl, Cmd, Shift or Alt still opens /#sign-in the browser's way, such as in a new tab.
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     document.getElementById("sign-in")?.scrollIntoView({ block: "start" });
     usernameRef.current?.focus({ preventScroll: true });

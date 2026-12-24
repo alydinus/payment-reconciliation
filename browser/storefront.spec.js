@@ -411,6 +411,14 @@ test("002 AC-12 | the header's sign-in link takes a visitor to the sign-in form"
   await expect(page.locator("#login")).toBeInViewport();
   await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(1);
 
+  // The same from the keyboard: Enter on the link.
+  await page.goto("/");
+  await expect(page.getByLabel("Username")).not.toBeInViewport();
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Username")).toBeFocused();
+  await expect(page.locator("#login")).toBeInViewport();
+
   await signIn(page, "shopper");
   await expect(page.locator("#header-sign-in")).toHaveCount(0);
   const admin = await browser.newPage();
