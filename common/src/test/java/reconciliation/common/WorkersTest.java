@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class WorkersTest {
 
     @Test
-    @DisplayName("001 NFR-2 stopping the service interrupts its loops and waits for them")
+    @DisplayName("stopping the service interrupts its loops and waits for them")
     void stopInterruptsLoops() throws InterruptedException {
         CountDownLatch started = new CountDownLatch(1);
         AtomicBoolean interrupted = new AtomicBoolean();
@@ -32,5 +32,34 @@ class WorkersTest {
         workers.stop();
         assertTrue(interrupted.get(), "stop returned before the loop ended");
         assertFalse(workers.isRunning());
+    }
+
+    @Test
+    @DisplayName("an interrupted stop gives up waiting and keeps the interrupt")
+    void stopCanBeInterrupted() {
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean ended = new AtomicBoolean();
+        // Ignores the interrupt, so stop has to wait for it.
+        Workers workers = new Workers(List.of(() -> {
+            while (release.getCount() > 0) {
+                try {
+                    release.await();
+                } catch (InterruptedException e) {
+                    // Keep going until the test releases the loop.
+                }
+            }
+            ended.set(true);
+        }));
+        workers.start();
+        try {
+            Thread.currentThread().interrupt();
+            workers.stop();
+            assertTrue(Thread.interrupted(), "the interrupt was lost");
+            assertFalse(ended.get(), "the loop ended before stop returned");
+            assertFalse(workers.isRunning());
+        } finally {
+            Thread.interrupted();
+            release.countDown();
+        }
     }
 }

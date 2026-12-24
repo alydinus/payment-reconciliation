@@ -87,6 +87,7 @@ Use isolated fixtures, real PostgreSQL and both HTTP services for all integratio
 | AC-12 | Interrupt after operator creation before binding, before credit commit and after commit before acknowledgement. Restart, retry and verify unique records, correct run linkage and key conflict handling. |
 | AC-13 | Rehearse the README on clean volumes. Review sample output, failure diagnosis and the session manifest against the assignment. |
 | AC-15 | Keep 20 unrelated registrations timing out during a 500-record scan. Time last-page recovery and inspect queued retries. Separately force a scan deadline and verify resumption followed by a fresh pass. |
+| AC-16 | Lose the registration reply, reconcile while the top-up is young and again once it is overdue, then let the registration finish and reconcile. |
 
 ## Handover and limits
 
@@ -100,7 +101,7 @@ No production deployment is proposed. The operator, authentication, small datase
 
 ## Change log
 
-- 2026-12-24 · A scan that ran between the operator storing a payment and the shop storing its ID reported a false registration_pending discrepancy. Report it only when the top-up is older than 10 seconds: the first registration call ends within that time, and a later run credits the payment.
+- 2026-12-24 · A scan that ran between the operator storing a payment and the shop storing its ID reported a false registration_pending discrepancy. Report it only when the top-up is older than 10 seconds: the first registration call normally ends within that time, and a later run credits the payment. Under heavy overload a report is still possible and harmless.
 - 2026-12-24 · Extend the session export (FR-8, AC-13) to Claude Code, which wrote most of the project. Keep project paths readable and name the tool, role and task of every file in the manifest. No scope change.
 - 2026-12-21 · Rewrite both services from Go to Java with Spring Boot and both pages to React with TypeScript, at the user's request. Requirements, endpoints, settings and schemas stay the same. The [handover](../../docs/HANDOVER.md#moving-from-the-go-version) maps every Go test to its replacement and lists the differences.
 - 2026-12-21 · Add sign-out, current top-up feedback, the missing amount on insufficient funds and focus that survives refreshes. Shorten displayed IDs while keeping the full value for hover and copying. The operator page reports the stored mode and preselects valid actions.

@@ -13,7 +13,8 @@ final class Credits {
 
     /**
      * How long a scan accepts that a registration is still under way. The first call to the operator
-     * and the binding of its reply end well within it.
+     * and the binding of its reply normally end well within it. Under heavy overload they may not, and
+     * then a run reports the payment although a later one credits it.
      */
     private static final int REGISTRATION_GRACE_SECONDS = 10;
 
