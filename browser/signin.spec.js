@@ -287,9 +287,12 @@ test("005 AC-8 and AC-12 | Back, Forward and reload show the right page, and sig
   await expectSignInView(page);
   await expect(page.getByLabel("Username")).toBeFocused();
 
+  // Sign-in replaces the /sign-in entry: the history does not grow, so Back cannot reach the form.
+  const entriesBefore = await page.evaluate(() => window.history.length);
   await submitSignIn(page, "shopper");
   await expect(page.locator("#identity")).toHaveText("Signed in as shopper");
   await expect.poll(() => path(page)).toBe("/");
+  expect(await page.evaluate(() => window.history.length)).toBe(entriesBefore);
 
   await page.goBack();
   await expect.poll(() => path(page)).toBe("/");

@@ -8,7 +8,7 @@
 
   Tests come first: `signin.spec.js` fails against the current page. Done when the type check, the unit tests, the build and `signin.spec.js` pass. Owner: implementer. No dependencies.
 - [x] T-03 Existing browser tests follow the new page. AC-11. Files: `browser/flows.spec.js`, `browser/storefront.spec.js`, `browser/i18n.spec.js`, changed only as plan.md's "Existing tests" table lists. Done when the full `npm run test:compose` passes and `git diff main -- browser/` shows only the listed changes. Owner: implementer. Depends on T-02.
-- [ ] T-04 Close. Amend spec 002: FR-7 and AC-1, AC-12 removed, plus change-log lines in 002's spec.md and plan.md. Run `npm test`, `npm run build`, `mvn verify` and `npm run test:compose`, rebuild the demo, then run the final review. Owner: main session, test-runner and reviewer. Depends on T-01 to T-03.
+- [x] T-04 Close. Amend spec 002: FR-7 and AC-1, AC-12 removed, plus change-log lines in 002's spec.md and plan.md. Run `npm test`, `npm run build`, `mvn verify` and `npm run test:compose`, rebuild the demo, then run the final review. Owner: main session, test-runner and reviewer. Depends on T-01 to T-03.
 
 Review: T-01 to T-03 together, three rounds, then the final feature round.
 
@@ -25,4 +25,5 @@ Review: T-01 to T-03 together, three rounds, then the final feature round.
   - Round 1: an old message is cleared on a later visit, and a page change scrolls to the top.
   - Round 2: Back keeps its scroll place, late sign-in replies are ignored, the redirect is guarded, and the page has an `h1`.
   - Round 3: `currentPath()` is shared, the CSS has one column, spec 002's spec and plan are amended, and the late-reply test waits for the reply to be handled.
+- Final feature review: no blockers or majors. It led to: AC-8 checks that sign-in does not grow the history, the plan's test table has AC-14, plan rows are corrected, 002 plan.md is marked inline, FR-9 is in numeric order, and `frontend/coverage/` is ignored.
 

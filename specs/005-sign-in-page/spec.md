@@ -1,6 +1,6 @@
 # 005 · Sign-in page
 
-Status: approved 2026-12-24.
+Status: built 2026-12-24.
 
 ## Problem and scope
 
@@ -33,10 +33,10 @@ Signed out, the shop page shows its sign-in form below the whole catalog. Spec 0
 | FR-3 | Signed out, the storefront header shows a **Sign in** / **Войти** link to `/sign-in`. It is a link, not a button. It is not shown on the sign-in page itself, nor to a signed-in user. The brand logo leads to `/`. Both links change the page without a reload, unless a modifier key or a non-primary button asks the browser to open them its own way. |
 | FR-4 | A successful sign-in leaves the sign-in page and shows `/`: the storefront with the account for a shopper, the back office for admin. Failed sign-in stays on the page with the existing messages. |
 | FR-5 | Sign-out, and every way a session ends (a 401 or 403 reply, or a different username in `/api/account`), lead to the sign-in page. Where 001 shows a message ("Your session changed. Sign in to continue."), the sign-in page shows it. |
-| FR-9 | Whenever the sign-in page appears, from a link, sign-out, an ended session, a direct visit or Back, the Username field has focus. |
 | FR-6 | A signed-in user who opens `/sign-in` is sent to `/`. |
 | FR-7 | The browser's back and forward buttons move between the storefront and the sign-in page and show the right one. A reload of either address shows the same page. |
 | FR-8 | Both pages use the shop's one script and one stylesheet. The language choice and the catalog's search state behave as they do today. |
+| FR-9 | Whenever the sign-in page appears, from a link, sign-out, an ended session, a direct visit or Back, the Username field has focus. |
 
 ## Non-functional requirements
 
@@ -91,3 +91,4 @@ Signed out, the shop page shows its sign-in form below the whole catalog. Spec 0
 - 2026-12-24 · Spec review 1: the exact list of existing test changes replaces "only sign-in steps change". Ended sessions also cover 403 and an account mismatch. Username focus became FR-9 and AC-12. Server paths became AC-13. The brand link changes the page without a reload, and AC-8 names each step.
 - 2026-12-24 · Approved by the owner, with sign-out leading to the sign-in page.
 - 2026-12-24 · Code review 1: AC-14. A message on the sign-in page lasts until the visitor leaves for the storefront, and a page change from a link starts at the top.
+- 2026-12-24 · Built: T-01 to T-04 done, with three code review rounds and a final review.

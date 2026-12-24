@@ -15,7 +15,7 @@ The change is frontend only, under `frontend/**`, plus a new browser test file. 
 | `shop/src/art.tsx` (new) | `<ProductArt kind tint />`: inline SVG line illustrations (headphones, keyboard, speaker, watch, earbuds, mouse, webcam, charger, lamp, controller), `aria-hidden`, drawn with `currentColor` on a tinted tile. |
 | `shop/src/Storefront.tsx` (new) | The search query and category live in `App` and are cleared on sign-out. Storefront renders the category nav, a hero that features one product, and the catalog grid with the wishlist toggles and the empty state. Wishlist IDs are kept in `sessionStorage` under `shop-wishlist`, deliberately for the whole tab, and a failed write keeps the toggle working in memory. Clear filters calls `App.clearFilters`, which owns the search ref and moves focus to the search field. |
 | `shop/src/Layout.tsx` (new) | Presentational `SiteHeader` (storefront or back-office variant), `SignInPanel`, `SiteFooter` and `BrandMark`. `#wallet-chip` renders only once a shopper's account has loaded. |
-| `shop/src/App.tsx` | Session, polling and page state, plus composition. For visitors and shoppers: header (brand, search, `#wallet-chip`, a "Your orders" link to `#account` for shoppers, `#identity`, `#sign-out`), storefront, then the account area or the sign-in panel. For admin: a back-office header (brand, "Back office", `#identity`, `#sign-out`) and only `#operator`. Session logic is unchanged except that sign-out clears the catalog filters. |
+| `shop/src/App.tsx` | Session, polling and page state, plus composition. For visitors and shoppers: header (brand, search, `#wallet-chip`, a "Your orders" link to `#account` for shoppers, `#identity`, `#sign-out`), storefront, then the account area or, since spec 005, the sign-in note. For admin: a back-office header (brand, "Back office", `#identity`, `#sign-out`) and only `#operator`. Session logic is unchanged except that sign-out clears the catalog filters. |
 | `shop/src/AccountView.tsx` | Two-column layout: orders on the left as product rows, wallet panel on the right with `#balance`, the Add funds form and quick amounts ($25, $50, $100), then the full-width top-ups, attempts and history. Flows and texts unchanged. |
 | `shop/src/RunsView.tsx` | Back-office styling and a run summary layout. Texts tested by 001 unchanged. |
 | `shop/src/components.tsx` | `Table` keeps its explicit roles and `data-label` cards on narrow screens. Adds an `empty` prop for custom empty states. |
@@ -119,7 +119,7 @@ Layout (desktop):
 └ footer: store links (plain text), demo notice
 ```
 
-Signed out, the account area is replaced by a sign-in panel beside a static note that orders and store credit appear after sign-in. Content is left aligned. One orchestrated motion: the hero art fades in once on load, disabled under `prefers-reduced-motion`. No hover animation on cards beyond a border-colour change.
+(Superseded by spec 005: signed out, a note and a link to `/sign-in` replace the account area.) Signed out, the account area is replaced by a sign-in panel beside a static note that orders and store credit appear after sign-in. Content is left aligned. One orchestrated motion: the hero art fades in once on load, disabled under `prefers-reduced-motion`. No hover animation on cards beyond a border-colour change.
 
 The operator page (Ledgerline) uses its own palette, deep indigo `#2B2A6B` with a white surface and a violet accent `#6D5BD0`, so it never reads as the same company.
 
