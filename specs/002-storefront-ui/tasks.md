@@ -27,3 +27,5 @@ Approved 2026-12-23. [Spec](spec.md) and [plan](plan.md) govern every task. Ever
   - Modifier clicks keep the browser's behaviour.
   - The test also uses Enter, checks the link after sign-out and fixes its viewport.
   - The test strategy and this task were documented.
+- One full run failed in the unrelated "002 edge cases" test with "Route is already handled!", and the rerun passed. That is the pre-existing `routeAccount` unroute race, fixed by spec 004's T-08 (PR #4).
+- The final feature review found no blockers or majors. Not adding a Russian check for the link label was a deliberate choice: the link reuses `signIn.submit`, which the message tests already cover.
