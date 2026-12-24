@@ -144,7 +144,7 @@ export function App() {
   return (
     <>
       <SiteHeader role={role} busy={busy} onSignOut={signOut} account={account}
-        query={query} onQuery={setQuery} onSearch={showResults} searchRef={search} />
+        query={query} onQuery={setQuery} onSearch={showResults} searchRef={search} usernameRef={username} />
       <main className={admin ? "office" : "store"}>
         <Feedback id="refresh-feedback" say={refreshFeedback} />
         {!admin && (

@@ -1,4 +1,4 @@
-import type { FormEvent, RefObject } from "react";
+import type { FormEvent, MouseEvent, RefObject } from "react";
 import type { Account } from "./api";
 import { Feedback, type Say } from "./components";
 import { usd } from "./format";
@@ -45,10 +45,11 @@ interface HeaderProps extends SessionProps {
   onQuery: (query: string) => void;
   onSearch: (event: FormEvent<HTMLFormElement>) => void;
   searchRef: RefObject<HTMLInputElement | null>;
+  usernameRef: RefObject<HTMLInputElement | null>;
 }
 
 /** The storefront header for visitors and shoppers, or the back-office bar for admin. */
-export function SiteHeader({ role, busy, onSignOut, account, query, onQuery, onSearch, searchRef }: HeaderProps) {
+export function SiteHeader({ role, busy, onSignOut, account, query, onQuery, onSearch, searchRef, usernameRef }: HeaderProps) {
   const { lang, t } = useLang();
   const session = <Session role={role} busy={busy} onSignOut={onSignOut} />;
   if (role === "admin") {
@@ -64,6 +65,12 @@ export function SiteHeader({ role, busy, onSignOut, account, query, onQuery, onS
     );
   }
   const shopper = Boolean(role);
+  // The browser's own jump to #sign-in takes focus away, so the link scrolls and focuses itself.
+  function goToSignIn(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    document.getElementById("sign-in")?.scrollIntoView({ block: "start" });
+    usernameRef.current?.focus({ preventScroll: true });
+  }
   return (
     <header className="site-header">
       <div className="header-inner">
@@ -81,6 +88,8 @@ export function SiteHeader({ role, busy, onSignOut, account, query, onQuery, onS
             </p>
           )}
           {shopper && <a className="header-link" href="#account">{t.header.yourOrders}</a>}
+          {/* A link, not a button: the panel's submit stays the only "Sign in" button. */}
+          {!shopper && <a id="header-sign-in" className="header-link" href="#sign-in" onClick={goToSignIn}>{t.signIn.submit}</a>}
           <LangSwitcher />
           {session}
         </div>
@@ -100,7 +109,7 @@ interface SignInProps {
 export function SignInPanel({ hidden, busy, feedback, onSubmit, usernameRef }: SignInProps) {
   const { t } = useLang();
   return (
-    <section className="signin" hidden={hidden} aria-labelledby="signin-title">
+    <section id="sign-in" className="signin" hidden={hidden} aria-labelledby="signin-title">
       <div className="signin-copy">
         <h2 id="signin-title" className="section-title">{t.signIn.title}</h2>
         <p>{t.signIn.intro}</p>

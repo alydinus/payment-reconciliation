@@ -30,7 +30,7 @@ Redesign both pages so the shop looks and feels like a real electronics store an
 | FR-4 | Every order from the server is shown as a product: illustration, product name and the order's real price and status, with its reference kept. Order rows never show a catalog list price. The same order ID always maps to the same product. A known seed ID maps to a fixed product. An unknown ID maps to a product chosen deterministically from the ID. |
 | FR-5 | The wallet panel holds the balance, the Add funds form and quick amount buttons that fill the amount field without submitting it. |
 | FR-6 | The account area keeps all of 001's information visible at once: top-ups, orders, payment attempts and balance history. Attempts and history name the product next to order references. Status, source and amount texts stay exactly as 001 shows them. |
-| FR-7 | Signed out, the page shows the storefront and catalog with a sign-in panel in place of the account area. A static note explains that orders and store credit appear after sign-in. |
+| FR-7 | Signed out, the page shows the storefront and catalog with a sign-in panel in place of the account area. A static note explains that orders and store credit appear after sign-in. The header shows a sign-in link that takes the visitor to the panel and puts the cursor in the username field. |
 | FR-8 | Signed in as admin, the shop page shows a back-office header (store name, identity, sign-out, no search and no wallet summary) and only the reconciliation runs, their recovered credits and rejected notifications. Neither the storefront nor product data is shown. |
 | FR-9 | The operator page is restyled as a payment provider sandbox with its own brand, distinct from the shop. It keeps the same controls and the same records. |
 
@@ -59,6 +59,7 @@ Redesign both pages so the shop looks and feels like a real electronics store an
 | AC-9 | A 375 px wide viewport, shopper and admin | The pages render | No overflow on the page or tables. Pay buttons are inside the viewport. | NFR-3 |
 | AC-10 | Admin signed in to the shop, and the operator page | The pages render | The admin page shows no catalog, search, wallet summary or product art. The operator page shows the Ledgerline brand and status counts that match its records. | FR-8, FR-9 |
 | AC-11 | Either page | A keyboard user tabs through it, and reduced motion is set | Every focused control shows a visible focus ring. All illustrations are hidden from assistive technology. No animation runs. | NFR-4 |
+| AC-12 | A signed-out visitor at the top of the shop | They use the header's sign-in link | The page moves to the sign-in panel and the username field has focus. The link is not shown to a signed-in shopper or admin, and the panel's submit stays the only sign-in button. | FR-7 |
 
 ## Edge cases
 
@@ -79,3 +80,4 @@ Redesign both pages so the shop looks and feels like a real electronics store an
 
 - 2026-12-23 · Created.
 - 2026-12-23 · First review: the admin view drops the storefront, order rows never show catalog prices, 001 texts stay verbatim, and AC-10 and AC-11 were added.
+- 2026-12-24 · FR-7 and AC-12: the header gets a sign-in link to the panel, because the panel sits below the whole catalog and visitors could not find it.

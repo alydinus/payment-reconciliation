@@ -401,6 +401,27 @@ test("002 AC-11 | focus is visible, art is hidden from assistive technology and 
   }
 });
 
+test("002 AC-12 | the header's sign-in link takes a visitor to the sign-in form", async ({ page, browser }) => {
+  await page.goto("/");
+  const link = page.locator(".site-header").getByRole("link", { name: "Sign in" });
+  await expect(link).toBeVisible();
+  await expect(page.getByLabel("Username")).not.toBeInViewport();
+  await link.click();
+  await expect(page.getByLabel("Username")).toBeFocused();
+  await expect(page.locator("#login")).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(1);
+
+  await signIn(page, "shopper");
+  await expect(page.locator("#header-sign-in")).toHaveCount(0);
+  const admin = await browser.newPage();
+  try {
+    await signIn(admin, "admin");
+    await expect(admin.locator("#header-sign-in")).toHaveCount(0);
+  } finally {
+    await admin.close();
+  }
+});
+
 test("002 edge cases | empty orders, unknown order status and a large balance", async ({ page }) => {
   await signIn(page, "other");
   await expect(page.locator("#orders").getByRole("row").filter({ hasText: OTHER_SEED_ORDER })).toHaveCount(1);
