@@ -176,6 +176,22 @@ test("005 AC-4 | a wrong password stays on the sign-in page with the failure mes
   await expect(page.locator("#identity")).toBeEmpty();
 });
 
+test("005 AC-14 | an old message is gone on a later visit, and a page change starts at the top", async ({ page }) => {
+  await page.goto("/sign-in");
+  await submitSignIn(page, "shopper", "not-the-password");
+  await expect(page.locator("#login-feedback")).toHaveText("Sign-in failed.");
+  await page.locator(".site-header .brand").click();
+  await expect.poll(() => path(page)).toBe("/");
+
+  // The note sits below the catalog: following its link must not leave the sign-in page scrolled.
+  await page.locator("#sign-in-note").scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.locator("#sign-in-note").getByRole("link").click();
+  await expect.poll(() => path(page)).toBe("/sign-in");
+  await expect(page.locator("#login-feedback")).toBeEmpty();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("005 AC-5 and AC-12 | signing out leads to the sign-in page with Username focused", async ({ page }) => {
   await signIn(page, "shopper");
   await expect.poll(() => path(page)).toBe("/");

@@ -116,7 +116,9 @@ interface SignInProps {
 export function SignInPanel({ busy, feedback, onSubmit }: SignInProps) {
   const { t } = useLang();
   const username = useRef<HTMLInputElement>(null);
-  useEffect(() => username.current?.focus(), []);
+  useEffect(() => {
+    username.current?.focus();
+  }, []);
   return (
     <section id="sign-in" className="signin" aria-labelledby="signin-title">
       <div className="signin-copy">

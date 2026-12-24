@@ -64,6 +64,7 @@ Signed out, the shop page shows its sign-in form below the whole catalog. Spec 0
 | AC-11 | The 001, 002 and 003 suites | They run with the changes listed in plan.md under "Existing tests" | They pass. No assertion outside that list changed. | NFR-1, NFR-2 |
 | AC-12 | The sign-in page reached from the header link, after sign-out, after an ended session (401), and by a direct visit | It appears | Username has focus. | FR-9 |
 | AC-13 | The shop server | `GET /sign-in?next=x` and `GET /sign-in`, then `GET /sign-in/` and `GET /other` | The first two return the shop page. The other two return 404, as unknown paths do today. | FR-1, Edge cases |
+| AC-14 | A visitor who failed to sign in, or whose session ended | They leave `/sign-in` for `/`, and later open `/sign-in` again | The old message is gone. Each page change from a link starts at the top of the new page. | FR-4, FR-5, FR-7 |
 
 ## Edge cases
 
@@ -89,3 +90,4 @@ Signed out, the shop page shows its sign-in form below the whole catalog. Spec 0
 - 2026-12-24 · Created.
 - 2026-12-24 · Spec review 1: the exact list of existing test changes replaces "only sign-in steps change". Ended sessions also cover 403 and an account mismatch. Username focus became FR-9 and AC-12. Server paths became AC-13. The brand link changes the page without a reload, and AC-8 names each step.
 - 2026-12-24 · Approved by the owner, with sign-out leading to the sign-in page.
+- 2026-12-24 · Code review 1: AC-14. A message on the sign-in page lasts until the visitor leaves for the storefront, and a page change from a link starts at the top.

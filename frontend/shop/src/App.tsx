@@ -148,6 +148,10 @@ export function App() {
   useEffect(() => {
     if (role && path === "/sign-in") go("/", { replace: true });
   }, [role, path]);
+  // A message on the sign-in page lasts until the visitor leaves for the storefront (AC-14).
+  useEffect(() => {
+    if (!role && path === "/") setLoginFeedback(null);
+  }, [role, path, setLoginFeedback]);
 
   const admin = role === "admin";
 

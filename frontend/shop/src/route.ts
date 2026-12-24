@@ -29,6 +29,8 @@ export function usePath(): Path {
  * address and the view cannot disagree. Going to the page already shown adds no history entry.
  */
 export function go(path: Path, { replace = false }: { replace?: boolean } = {}) {
+  // A new page starts at its top, as a reload did. Replacing keeps the place: it only corrects the address.
+  if (!replace) window.scrollTo(0, 0);
   if (path === window.location.pathname && !replace) return;
   if (replace) window.history.replaceState(null, "", path);
   else window.history.pushState(null, "", path);
