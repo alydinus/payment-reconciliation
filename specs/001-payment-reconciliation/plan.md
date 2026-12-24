@@ -94,10 +94,13 @@ Document prerequisites, setup, migrations, seed, demo credentials setup, normal 
 
 Preserve related sessions from planning onward. At handover provide a separate sanitized file export for each available session, with a manifest mapping files to roles, including failed approaches, prompts, replies, tool calls and results in order. Review for secrets and personal data before sharing. Record export gaps explicitly. Keep raw histories outside the repository.
 
+The exporter reads Codex and Claude Code records. For Claude Code, take a main session with all of its subagents, keep file order, and label each message with its source, so a person's request differs from text that the tool or another agent wrote. Leave out model reasoning and injected instructions, and count what was left out in the manifest. Mask secrets, personal data and absolute paths, but keep paths inside the project so a reader can see which files changed.
+
 No production deployment is proposed. The operator, authentication, small dataset and single database host are demo assumptions. The original stack, thresholds and scope were approved on 2026-12-21. The user replaced the stack the same day.
 
 ## Change log
 
+- 2026-12-24 · Extend the session export (FR-8, AC-13) to Claude Code, which wrote most of the project. Keep project paths readable and name the tool, role and task of every file in the manifest. No scope change.
 - 2026-12-21 · Rewrite both services from Go to Java with Spring Boot and both pages to React with TypeScript, at the user's request. Requirements, endpoints, settings and schemas stay the same. The [handover](../../docs/HANDOVER.md#moving-from-the-go-version) maps every Go test to its replacement and lists the differences.
 - 2026-12-21 · Add sign-out, current top-up feedback, the missing amount on insufficient funds and focus that survives refreshes. Shorten displayed IDs while keeping the full value for hover and copying. The operator page reports the stored mode and preselects valid actions.
 - 2026-12-21 · Bound the run list. It gained 2,880 runs a day and the operator page fetched all of them every second. Older runs remain available by ID. Show tables as cards on narrow screens so the Pay button stays visible.
