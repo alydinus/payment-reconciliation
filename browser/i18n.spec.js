@@ -93,13 +93,28 @@ function paymentRow(page, id) {
  * function is awaited. The request still reaches the shop, and nothing is written.
  */
 async function routeAccount(page, edit) {
-  const handler = async (route) => {
+  // A poll can still be inside route.fetch() when the test unroutes. Removing the handler
+  // then lets its late fulfill fail with "Route is already handled!", so stopping first
+  // sends new polls straight to the network and waits for the ones already in flight.
+  const inFlight = new Set();
+  let stopped = false;
+  const serve = async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
     return route.fulfill({ response, json: edit(await response.json()) });
   };
+  const handler = (route) => {
+    if (stopped) return route.fallback();
+    const call = serve(route);
+    inFlight.add(call);
+    return call.finally(() => inFlight.delete(call));
+  };
   await page.route("**/api/account", handler);
-  return () => page.unroute("**/api/account", handler);
+  return async () => {
+    stopped = true;
+    await Promise.allSettled([...inFlight]);
+    await page.unroute("**/api/account", handler);
+  };
 }
 
 /** Adds an unpaid order that exists in this browser only, so a Pay button is always there. */

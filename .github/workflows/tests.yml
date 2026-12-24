@@ -50,18 +50,19 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
-      - name: Check, test and build the pages
+      - name: Check, test with coverage and build the pages
         working-directory: frontend
         run: |
           npm ci
-          npm test
+          npm run coverage
           npm run build
-      - name: Build the services and run every Java test
-        run: mvn --batch-mode --no-transfer-progress verify
+      - name: Build the services and run every Java test with coverage
+        run: mvn --batch-mode --no-transfer-progress verify -Pcoverage
       - name: Require the database tests to have run
         run: |
           for suite in operator/target/surefire-reports/TEST-*.OperatorContractTest.xml \
-              acceptance/target/failsafe-reports/TEST-*.{AcceptanceIT,ConcurrencyIT,PagesIT,RulesIT,UpgradeIT}.xml; do
+              shop/target/surefire-reports/TEST-*.SessionsTest.xml \
+              acceptance/target/failsafe-reports/TEST-*.{AcceptanceIT,ConcurrencyIT,ContractsIT,PagesIT,RulesIT,UpgradeIT}.xml; do
             if [ ! -s "$suite" ]; then
               echo "::error::No results in $suite."
               exit 1
@@ -71,6 +72,23 @@ jobs:
             echo "::error::Tests were skipped. Check the database settings."
             exit 1
           fi
+      - name: Test the coverage and traceability checks
+        run: node --test "scripts/*.test.mjs"
+      - name: Require the coverage floors and the traceability matrix
+        run: |
+          node scripts/coverage-check.mjs floor --list-uncovered \
+            --java acceptance/target/site/jacoco-aggregate/jacoco.xml \
+            --pages frontend/coverage/coverage-summary.json
+          node scripts/coverage-check.mjs trace
+      - name: Keep the coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            acceptance/target/site/jacoco-aggregate
+            frontend/coverage
+          if-no-files-found: ignore
 
   browser:
     # Playwright 1.58 does not support Ubuntu 26.04, the current ubuntu-latest.

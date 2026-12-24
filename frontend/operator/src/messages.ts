@@ -6,7 +6,10 @@ export type KnownStatus = "pending" | "confirmed" | "failed";
 
 /** Every server code the operator page can show, by where it comes from. */
 export const OPERATOR_CODES = {
-  errors: ["unauthorized", "invalid_input", "invalid_transition", "not_found", "storage_unavailable"],
+  errors: [
+    "unauthorized", "invalid_input", "invalid_transition", "not_found", "storage_unavailable",
+    "invalid_mode", "invalid_delivery", "forbidden",
+  ],
   statuses: ["pending", "confirmed", "failed"],
   delivery: ["immediate", "withheld", "dropped", "replay"],
   modes: ["auto", "manual"],
@@ -45,6 +48,8 @@ export interface Messages extends BaseMessages {
   paymentUpdated: string;
   /** Takes the mode as already worded for this language. */
   modeSet: (mode: string) => string;
+  /** A reply that was lost, or that is not a JSON error with a code. Never the browser's own text. */
+  network: string;
   /** Error sentences by server error code. An unknown code is shown raw. */
   errors: Readonly<Record<string, string>>;
   /**
@@ -89,12 +94,16 @@ export const en: Messages = {
   empty: "No payments yet. They appear here when the shop starts a top-up.",
   paymentUpdated: "Payment updated.",
   modeSet: (mode) => "Mode set to " + mode + ".",
+  network: "The operator's reply did not arrive or could not be read. Try again.",
   errors: {
     unauthorized: "Sign-in failed or expired. Sign in again.",
     invalid_input: "Check the shop reference and the selected values.",
     invalid_transition: "The payment's current state does not allow this change.",
     not_found: "No payment has this shop reference.",
     storage_unavailable: "The operator is temporarily unavailable. Try again.",
+    invalid_mode: "This mode is not supported. Choose auto or manual.",
+    invalid_delivery: "This delivery option is not supported.",
+    forbidden: "The request was refused. Open the console at its own address and try again.",
   },
   codes: {},
 };
@@ -133,12 +142,16 @@ export const ru: Messages = {
   empty: "Платежей пока нет. Они появятся, когда магазин начнёт пополнение.",
   paymentUpdated: "Платёж обновлён.",
   modeSet: (mode) => "Режим изменён: " + mode + ".",
+  network: "Ответ оператора не пришёл или не читается. Попробуйте ещё раз.",
   errors: {
     unauthorized: "Вход не выполнен или сеанс истёк. Войдите снова.",
     invalid_input: "Проверьте номер в магазине и выбранные значения.",
     invalid_transition: "Текущее состояние платежа не допускает это изменение.",
     not_found: "Платежа с таким номером в магазине нет.",
     storage_unavailable: "Оператор временно недоступен. Попробуйте ещё раз.",
+    invalid_mode: "Такой режим не поддерживается. Выберите автоматический или ручной.",
+    invalid_delivery: "Такой вариант доставки не поддерживается.",
+    forbidden: "Запрос отклонён. Откройте консоль по её собственному адресу и попробуйте ещё раз.",
   },
   codes: {
     pending: "ожидает",
