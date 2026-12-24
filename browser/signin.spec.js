@@ -365,6 +365,31 @@ test("005 AC-10 | the sign-in page fits a 375 px phone in English and Russian, w
   await expect(page.locator("#header-sign-in")).toHaveText("Войти");
 });
 
+test("005 AC-10 | at 375 px the header's sign-in link is on screen and reachable by keyboard, in English and Russian", async ({ page }) => {
+  // With no note on the storefront, this link is the only way to the sign-in page.
+  await page.setViewportSize(phone);
+  await page.goto("/");
+  for (const [language, name] of [["EN", "Sign in"], ["RU", "Войти"]]) {
+    await page.locator(".lang-switch").getByRole("button", { name: language, exact: true }).click();
+    const link = page.locator("#header-sign-in");
+    await expect(link).toHaveText(name);
+    await expect(link).toBeVisible();
+    const box = await link.boundingBox();
+    expect(box.x, language).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, language).toBeLessThanOrEqual(phone.width);
+
+    // From the brand, Tab passes the search field and reaches the link.
+    await page.keyboard.press("Shift");
+    await page.locator(".site-header .brand").focus();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#search")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    expect(await link.evaluate((node) => node.matches(":focus-visible")), language).toBe(true);
+  }
+  await expectNoPageOverflow(page);
+});
+
 test("005 AC-12 | a direct visit and an ended session (401) show the sign-in page with Username focused", async ({ page, context }) => {
   await page.goto("/sign-in");
   await expectSignInView(page);
