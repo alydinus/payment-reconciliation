@@ -5,7 +5,8 @@ export type Path = "/" | "/sign-in";
 
 const listeners = new Set<() => void>();
 
-function current(): Path {
+/** The page for the current address, read now. Event handlers use it where a hook value could be stale. */
+export function currentPath(): Path {
   return window.location.pathname === "/sign-in" ? "/sign-in" : "/";
 }
 
@@ -21,7 +22,7 @@ function subscribe(listener: () => void) {
 
 /** The current page, updated by go() and by Back and Forward. */
 export function usePath(): Path {
-  return useSyncExternalStore(subscribe, current);
+  return useSyncExternalStore(subscribe, currentPath);
 }
 
 /**

@@ -215,6 +215,8 @@ test("005 AC-14 | a sign-in that fails after the visitor left leaves no message 
   await page.unroute("**/login");
   await headerLink(page).click();
   await expect.poll(() => path(page)).toBe("/sign-in");
+  // The button stays disabled until the app has handled the late reply, so the check below sees its outcome.
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
   await expect(page.locator("#login-feedback")).toBeEmpty();
 });
 
@@ -320,7 +322,8 @@ test("005 AC-10 | the sign-in page fits a 375 px phone in English and Russian, w
     await page.keyboard.press("Shift");
     await page.locator(".site-header .brand").focus();
     const reached = [];
-    for (let index = 0; index < 6; index++) {
+    const expected = ["a", "button", "button", "input[username]", "input[password]", "button"];
+    for (let index = 0; index < expected.length; index++) {
       if (index > 0) await page.keyboard.press("Tab");
       const focus = await page.evaluate(() => {
         const element = document.activeElement;
@@ -336,7 +339,7 @@ test("005 AC-10 | the sign-in page fits a 375 px phone in English and Russian, w
       expect(focus.outline, focus.name).not.toBe("none");
       reached.push(focus.name);
     }
-    expect(reached).toEqual(["a", "button", "button", "input[username]", "input[password]", "button"]);
+    expect(reached).toEqual(expected);
   };
 
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

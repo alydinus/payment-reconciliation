@@ -180,9 +180,10 @@ main { padding-block: 1.25rem 3rem; }
   border: 1px dashed var(--line-strong); border-radius: var(--radius);
 }
 
-/* Sign-in panel */
+/* Sign-in panel, on the sign-in page only: one column. */
 .signin {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 1.5rem 3rem; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start;
+  max-width: 32rem; margin-inline: auto;
   padding: clamp(1.25rem, 4vw, 2.25rem); border-top: 4px solid var(--brand); background: var(--surface);
 }
 .signin-copy { display: grid; gap: .6rem; }
@@ -192,9 +193,8 @@ main { padding-block: 1.25rem 3rem; }
 #login button { justify-self: start; min-width: 8rem; }
 #login-feedback { color: var(--danger); font-weight: 600; }
 
-/* Sign-in page: the panel alone, centred in one column. */
+/* Sign-in page: the panel alone, centred. */
 .signin-page { padding-block: clamp(1.5rem, 6vw, 4rem); }
-.signin-page .signin { grid-template-columns: minmax(0, 1fr); max-width: 32rem; margin-inline: auto; }
 
 /* Signed-out storefront: a pointer to the sign-in page where the account appears after sign-in. */
 .signin-note {
@@ -290,7 +290,6 @@ time { white-space: nowrap; }
   .hero { grid-template-columns: minmax(0, 1fr); margin-bottom: 2rem; }
   .hero-art { max-width: 22rem; }
   .hero-pitch { font-size: 1rem; }
-  .signin { grid-template-columns: minmax(0, 1fr); }
   .search { order: 3; flex-basis: 100%; max-width: none; }
   .header-end { margin-left: 0; }
   .table-wrap table, .table-wrap tbody, .table-wrap tr { display: block; }

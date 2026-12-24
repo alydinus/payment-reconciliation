@@ -8,6 +8,21 @@
 
   Tests come first: `signin.spec.js` fails against the current page. Done when the type check, the unit tests, the build and `signin.spec.js` pass. Owner: implementer. No dependencies.
 - [x] T-03 Existing browser tests follow the new page. AC-11. Files: `browser/flows.spec.js`, `browser/storefront.spec.js`, `browser/i18n.spec.js`, changed only as plan.md's "Existing tests" table lists. Done when the full `npm run test:compose` passes and `git diff main -- browser/` shows only the listed changes. Owner: implementer. Depends on T-02.
-- [ ] T-04 Close. Amend spec 002: FR-7 and AC-1, AC-12 removed, plus change-log lines. Run `npm test`, `npm run build`, `mvn verify` and `npm run test:compose`, rebuild the demo, then run the final review. Owner: main session, test-runner and reviewer. Depends on T-01 to T-03.
+- [ ] T-04 Close. Amend spec 002: FR-7 and AC-1, AC-12 removed, plus change-log lines in 002's spec.md and plan.md. Run `npm test`, `npm run build`, `mvn verify` and `npm run test:compose`, rebuild the demo, then run the final review. Owner: main session, test-runner and reviewer. Depends on T-01 to T-03.
 
 Review: T-01 to T-03 together, three rounds, then the final feature round.
+
+## Verification · 2026-12-24
+
+- Every new test failed first and passed after its change:
+  - `signin.spec.js` (13 tests);
+  - `PagesIT` "005 AC-9 AC-13";
+  - both AC-14 tests.
+- Type check, 122 unit tests and the build pass.
+- `mvn clean verify` against PostgreSQL 17 passes 82 tests with none skipped (common 43, operator 16, acceptance 23), including the new `PagesIT` test.
+- `npm run test:compose`: 42 passed.
+- Three code review rounds found no blockers or majors. The accepted findings were fixed:
+  - Round 1: an old message is cleared on a later visit, and a page change scrolls to the top.
+  - Round 2: Back keeps its scroll place, late sign-in replies are ignored, the redirect is guarded, and the page has an `h1`.
+  - Round 3: `currentPath()` is shared, the CSS has one column, spec 002's spec and plan are amended, and the late-reply test waits for the reply to be handled.
+

@@ -295,7 +295,8 @@ test("002 FR-1 | signing out clears the catalog search", async ({ page }) => {
   await page.locator("#sign-out").click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/sign-in");
   await expect(page.locator("#login")).toBeVisible();
-  // The next person starts from the full catalog. The brand link keeps the page, so nothing is reloaded.
+  // The next person starts from the full catalog. The brand link changes the page without a reload,
+  // because a reload would clear the search anyway and this check would prove nothing.
   await page.locator(".site-header .brand").click();
   await expect(search).toHaveValue("");
   await expect(products).toHaveCount(total);

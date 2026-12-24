@@ -4,7 +4,7 @@ import { AccountView } from "./AccountView";
 import { send, type Account, type Reply, type Request, type RunList } from "./api";
 import { Feedback, useSay } from "./components";
 import { SignInNote, SignInPanel, SiteFooter, SiteHeader } from "./Layout";
-import { go, usePath } from "./route";
+import { currentPath, go, usePath } from "./route";
 import { RunsView } from "./RunsView";
 import { Storefront } from "./Storefront";
 
@@ -100,7 +100,7 @@ export function App() {
       const reply = await request("/login", values);
       if (!reply.ok) {
         // A visitor who already left the sign-in page gets no message to find on a later visit (AC-14).
-        if (window.location.pathname === "/sign-in") setLoginFeedback((t) => t.feedback.signInFailed);
+        if (currentPath() === "/sign-in") setLoginFeedback((t) => t.feedback.signInFailed);
         return;
       }
       form.reset();
@@ -110,7 +110,7 @@ export function App() {
       go("/", { replace: true });
       await refresh();
     } catch {
-      if (window.location.pathname === "/sign-in") setLoginFeedback((t) => t.feedback.signInError);
+      if (currentPath() === "/sign-in") setLoginFeedback((t) => t.feedback.signInError);
     } finally {
       setBusy(false);
     }
