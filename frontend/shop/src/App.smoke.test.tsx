@@ -16,6 +16,7 @@ function renderPage() {
 
 describe("page test tooling", () => {
   test("004 FR-2 | the shop page renders under jsdom with a fake network", async () => {
+    window.history.replaceState(null, "", "/sign-in");
     renderPage();
     const title = await screen.findByRole("heading", { name: ru.signIn.title });
     expect(title.closest("section")?.hidden).toBe(false);
@@ -36,13 +37,14 @@ describe("page test tooling", () => {
     const [first] = server.calls("GET /api/account");
     expect(first?.headers["x-shop-user"]).toBe("alice");
     expect(first?.body).toBeUndefined();
-    expect(screen.getByRole("heading", { name: ru.signIn.title, hidden: true }).closest("section")?.hidden).toBe(true);
+    expect(screen.queryByRole("heading", { name: ru.signIn.title, hidden: true })).toBeNull();
   });
 
   test("004 FR-2 | the entry module mounts the page into #root", async () => {
     const root = document.createElement("div");
     root.id = "root";
     document.body.append(root);
+    window.history.replaceState(null, "", "/sign-in");
     try {
       await import("./main");
       const title = await within(root).findByRole("heading", { name: ru.signIn.title });

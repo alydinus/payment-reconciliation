@@ -1,6 +1,6 @@
 # Traceability
 
-Every flow of the assignment and every requirement and acceptance criterion of specs 001 to 004, with the evidence that proves it. `node scripts/coverage-check.mjs trace` checks that every ID is here and that every test title still exists in its file. CI runs it.
+Every flow of the assignment and every requirement and acceptance criterion of specs 001 to 005, with the evidence that proves it. `node scripts/coverage-check.mjs trace` checks that every ID is here and that every test title still exists in its file. CI runs it.
 
 Levels: `unit` (no database or browser), `component` (React under jsdom with a fake network), `service` (both packaged services and PostgreSQL), `browser` (Playwright against the Compose stack), `docs` (a passage of a document), `command` (a command to run, with a file it relies on). A row that says *via* proves the ID through a criterion that lists it in its Covers column, and repeats that criterion's tests.
 
@@ -38,6 +38,7 @@ Levels: `unit` (no database or browser), `component` (React under jsdom with a f
 | 001 FR-3 | service | acceptance/src/test/java/reconciliation/acceptance/RulesIT.java | FR-3 FR-4 004 FR-4 a malformed operator record is reported and the scan goes on |
 | 001 FR-3 | service | acceptance/src/test/java/reconciliation/acceptance/RulesIT.java | FR-3 NFR-1 004 FR-4 a record outside its page's bounds stops the scan without a credit |
 | 001 FR-3 | service | acceptance/src/test/java/reconciliation/acceptance/RulesIT.java | FR-3 NFR-2 004 FR-4 a scheduled run that cannot start does not stop later scheduled runs |
+| 001 FR-3 | service | acceptance/src/test/java/reconciliation/acceptance/RulesIT.java | FR-3 FR-4 a scan reports an unfinished registration only once it is overdue |
 | 001 FR-3 | unit | common/src/test/java/reconciliation/common/ConversionTest.java | FR-3 an operator timestamp with any offset is read as the same instant |
 | 001 FR-3 | unit | common/src/test/java/reconciliation/common/ConversionTest.java | FR-2 FR-3 anything but an RFC 3339 timestamp is rejected, not guessed |
 | 001 FR-3 | unit | shop/src/test/java/reconciliation/shop/OperatorClientTest.java | 001 FR-3 a matching registration reply gives the operator's payment ID |
@@ -64,6 +65,7 @@ Levels: `unit` (no database or browser), `component` (React under jsdom with a f
 | 001 FR-4 | service | acceptance/src/test/java/reconciliation/acceptance/RulesIT.java | FR-4 run reporting |
 | 001 FR-4 | service | acceptance/src/test/java/reconciliation/acceptance/RulesIT.java | FR-4 bounded run list |
 | 001 FR-4 | service | acceptance/src/test/java/reconciliation/acceptance/RulesIT.java | FR-3 FR-4 004 FR-4 a malformed operator record is reported and the scan goes on |
+| 001 FR-4 | service | acceptance/src/test/java/reconciliation/acceptance/RulesIT.java | FR-3 FR-4 a scan reports an unfinished registration only once it is overdue |
 | 001 FR-4 | component | frontend/shop/src/RunsView.test.tsx | admin reconciliation view (UF-3, UF-4, 001 FR-4) |
 | 001 FR-4 | component | frontend/shop/src/RunsView.test.tsx | 001 FR-4 \| discrepancies and rejected notifications are shown with their reasons |
 | 001 FR-4 | component | frontend/shop/src/RunsView.test.tsx | 001 FR-4 \| a failed run shows its error, and older runs are summarised in a note |
@@ -95,6 +97,7 @@ Levels: `unit` (no database or browser), `component` (React under jsdom with a f
 | 001 NFR-2 | service | acceptance/src/test/java/reconciliation/acceptance/RulesIT.java | FR-3 NFR-2 004 FR-4 a scheduled run that cannot start does not stop later scheduled runs |
 | 001 NFR-2 | service | acceptance/src/test/java/reconciliation/acceptance/UpgradeIT.java | NFR-2 databases of the Go version keep working |
 | 001 NFR-2 | unit | common/src/test/java/reconciliation/common/ErrorHandlerTest.java | 001 NFR-2 a storage failure is storage_unavailable without its details |
+| 001 NFR-2 | unit | common/src/test/java/reconciliation/common/WorkersTest.java | 001 NFR-2 stopping the service interrupts its loops and waits for them |
 | 001 NFR-3 | unit | common/src/test/java/reconciliation/common/JsonTest.java | NFR-3 a body over the limit is rejected, not truncated |
 | 001 NFR-3 | service | operator/src/test/java/reconciliation/operator/OperatorContractTest.java | NFR-3 parallel workers never share a job |
 | 001 NFR-4 | service | acceptance/src/test/java/reconciliation/acceptance/ContractsIT.java | FR-1 FR-2 FR-4 NFR-4 004 FR-4 the shop rejects malformed requests and notifications |
@@ -201,7 +204,7 @@ Levels: `unit` (no database or browser), `component` (React under jsdom with a f
 | 002 FR-5 | component | frontend/shop/src/App.test.tsx | top-ups (UF-1, 003 AC-6, 002 AC-6, 001 AC-12) |
 | 002 FR-6 | browser | browser/storefront.spec.js | 002 AC-5 \| a seeded order shows as its product, and the header shows the balance |
 | 002 FR-6 | component | frontend/shop/src/App.test.tsx | paying orders (UF-5, 002 AC-5) |
-| 002 FR-7 | browser | browser/storefront.spec.js | 002 AC-1 \| a signed-out visitor sees the storefront and a sign-in panel |
+| 002 FR-7 | browser | browser/storefront.spec.js | 002 AC-1 \| a signed-out visitor sees the storefront and a sign-in link |
 | 002 FR-8 | browser | browser/storefront.spec.js | 002 AC-10 \| the admin back office shows no store, and Ledgerline counts match its records |
 | 002 FR-8 | component | frontend/shop/src/RunsView.test.tsx | 002 AC-10 \| the admin view is a back office with no catalog, search or wallet |
 | 002 FR-9 | browser | browser/storefront.spec.js | 002 AC-10 \| the admin back office shows no store, and Ledgerline counts match its records |
@@ -212,10 +215,10 @@ Levels: `unit` (no database or browser), `component` (React under jsdom with a f
 | 002 NFR-4 | browser | browser/storefront.spec.js | 002 AC-11 \| focus is visible, art is hidden from assistive technology and reduced motion stops animation |
 | 002 NFR-5 | browser | browser/storefront.spec.js | 002 AC-3 \| the wishlist toggle stays in the tab and sends nothing |
 | 002 NFR-5 | component | frontend/shop/src/Storefront.test.tsx | visitor catalog (002 AC-2, AC-3) |
-| 002 AC-1 | browser | browser/storefront.spec.js | 002 AC-1 \| a signed-out visitor sees the storefront and a sign-in panel |
+| 002 AC-1 | browser | browser/storefront.spec.js | 002 AC-1 \| a signed-out visitor sees the storefront and a sign-in link |
 | 002 AC-2 | browser | browser/storefront.spec.js | 002 AC-2 \| search and categories narrow the catalog, and an empty result can be cleared |
 | 002 AC-2 | component | frontend/shop/src/Storefront.test.tsx | visitor catalog (002 AC-2, AC-3) |
-| 002 AC-2 | component | frontend/shop/src/Storefront.test.tsx | 002 AC-2 \| a visitor sees the whole catalog with prices, the featured product and the sign-in form |
+| 002 AC-2 | component | frontend/shop/src/Storefront.test.tsx | 002 AC-2 \| a visitor sees the whole catalog with prices, the featured product and a sign-in link |
 | 002 AC-2 | unit | frontend/shop/src/catalog.test.ts | 002 AC-2 \| search and category filter |
 | 002 AC-2 | unit | frontend/shop/src/catalog.test.ts | 002 AC-2 \| empty query and null category match everything |
 | 002 AC-2 | unit | frontend/shop/src/catalog.test.ts | 002 AC-2 \| name fragment is case-insensitive and trimmed |
@@ -470,3 +473,64 @@ Levels: `unit` (no database or browser), `component` (React under jsdom with a f
 | 004 AC-14 | unit | frontend/operator/src/messages.test.ts | 004 AC-14 \| OPERATOR_CODES.errors cannot drift from the operator's errors |
 | 004 AC-14 | unit | frontend/operator/src/messages.test.ts | 004 AC-14 \| every ApiException code the operator throws is listed, apart from the shop API's own |
 | 004 AC-14 | unit | frontend/operator/src/messages.test.ts | 004 AC-14 \| every exempt code is still thrown, so the exemption list cannot go stale |
+
+## 005 · Sign-in page
+
+| ID | Level | File | Evidence |
+|---|---|---|---|
+| 005 FR-1 | browser | browser/signin.spec.js | 005 AC-2 and AC-12 \| the header link opens the sign-in page without a reload, with Username focused |
+| 005 FR-1 | browser | browser/signin.spec.js | 005 AC-10 \| the sign-in page fits a 375 px phone in English and Russian, with a focus ring on every control |
+| 005 FR-1 | browser | browser/signin.spec.js | 005 AC-10 \| at 375 px the header's sign-in link is on screen and reachable by keyboard, in English and Russian |
+| 005 FR-1 | service | acceptance/src/test/java/reconciliation/acceptance/PagesIT.java | 005 AC-9 AC-13 the shop serves its page at /sign-in and nowhere new |
+| 005 FR-2 | browser | browser/signin.spec.js | 005 AC-1 \| a signed-out visitor sees the storefront with a sign-in link and no form |
+| 005 FR-3 | browser | browser/signin.spec.js | 005 AC-1 \| a signed-out visitor sees the storefront with a sign-in link and no form |
+| 005 FR-3 | browser | browser/signin.spec.js | 005 AC-2 and AC-12 \| the header link opens the sign-in page without a reload, with Username focused |
+| 005 FR-3 | component | frontend/shop/src/App.test.tsx | 005 FR-3 \| a click with a modifier key is left to the browser |
+| 005 FR-4 | browser | browser/signin.spec.js | 005 AC-3 \| signing in on the sign-in page shows the storefront for a shopper and the back office for admin |
+| 005 FR-4 | browser | browser/signin.spec.js | 005 AC-4 \| a wrong password stays on the sign-in page with the failure message |
+| 005 FR-4 | browser | browser/signin.spec.js | 005 AC-14 \| an old message is gone on a later visit, and a page change starts at the top |
+| 005 FR-4 | browser | browser/signin.spec.js | 005 AC-14 \| a sign-in that fails after the visitor left leaves no message for the next visit |
+| 005 FR-5 | browser | browser/signin.spec.js | 005 AC-5 and AC-12 \| signing out leads to the sign-in page with Username focused |
+| 005 FR-5 | browser | browser/signin.spec.js | 005 AC-6 \| another tab signing out sends this tab to the sign-in page with the session message |
+| 005 FR-5 | browser | browser/signin.spec.js | 005 AC-6 \| another tab signing in as someone else sends this tab to the sign-in page with the session message |
+| 005 FR-5 | browser | browser/signin.spec.js | 005 AC-14 \| an old message is gone on a later visit, and a page change starts at the top |
+| 005 FR-5 | browser | browser/signin.spec.js | 005 AC-14 \| a sign-in that fails after the visitor left leaves no message for the next visit |
+| 005 FR-6 | browser | browser/signin.spec.js | 005 AC-7 \| a signed-in shopper who opens the sign-in page is sent to the storefront |
+| 005 FR-7 | browser | browser/signin.spec.js | 005 AC-8 and AC-12 \| Back, Forward and reload show the right page, and sign-in replaces its history entry |
+| 005 FR-7 | browser | browser/signin.spec.js | 005 AC-14 \| an old message is gone on a later visit, and a page change starts at the top |
+| 005 FR-7 | browser | browser/signin.spec.js | 005 AC-14 \| a sign-in that fails after the visitor left leaves no message for the next visit |
+| 005 FR-8 | browser | browser/signin.spec.js | 005 AC-9 \| the sign-in page loads only the shop's own script and stylesheet |
+| 005 FR-8 | service | acceptance/src/test/java/reconciliation/acceptance/PagesIT.java | 005 AC-9 AC-13 the shop serves its page at /sign-in and nowhere new |
+| 005 FR-9 | browser | browser/signin.spec.js | 005 AC-2 and AC-12 \| the header link opens the sign-in page without a reload, with Username focused |
+| 005 FR-9 | browser | browser/signin.spec.js | 005 AC-5 and AC-12 \| signing out leads to the sign-in page with Username focused |
+| 005 FR-9 | browser | browser/signin.spec.js | 005 AC-8 and AC-12 \| Back, Forward and reload show the right page, and sign-in replaces its history entry |
+| 005 FR-9 | browser | browser/signin.spec.js | 005 AC-12 \| a direct visit and an ended session (401) show the sign-in page with Username focused |
+| 005 NFR-1 | command | browser/run-compose.mjs | npm run test:compose and mvn verify, then git diff of the 001 to 003 browser suites against the table in specs/005-sign-in-page/plan.md |
+| 005 NFR-2 | command | browser/run-compose.mjs | npm run test:compose and mvn verify, then git diff of the 001 to 003 browser suites against the table in specs/005-sign-in-page/plan.md |
+| 005 NFR-3 | browser | browser/signin.spec.js | 005 AC-10 \| the sign-in page fits a 375 px phone in English and Russian, with a focus ring on every control |
+| 005 NFR-3 | browser | browser/signin.spec.js | 005 AC-10 \| at 375 px the header's sign-in link is on screen and reachable by keyboard, in English and Russian |
+| 005 NFR-4 | browser | browser/signin.spec.js | 005 AC-9 \| the sign-in page loads only the shop's own script and stylesheet |
+| 005 NFR-4 | service | acceptance/src/test/java/reconciliation/acceptance/PagesIT.java | 005 AC-9 AC-13 the shop serves its page at /sign-in and nowhere new |
+| 005 AC-1 | browser | browser/signin.spec.js | 005 AC-1 \| a signed-out visitor sees the storefront with a sign-in link and no form |
+| 005 AC-2 | browser | browser/signin.spec.js | 005 AC-2 and AC-12 \| the header link opens the sign-in page without a reload, with Username focused |
+| 005 AC-2 | component | frontend/shop/src/App.test.tsx | 005 AC-2 AC-8 \| the header link opens the sign-in page, and Back shows the storefront |
+| 005 AC-3 | browser | browser/signin.spec.js | 005 AC-3 \| signing in on the sign-in page shows the storefront for a shopper and the back office for admin |
+| 005 AC-4 | browser | browser/signin.spec.js | 005 AC-4 \| a wrong password stays on the sign-in page with the failure message |
+| 005 AC-5 | browser | browser/signin.spec.js | 005 AC-5 and AC-12 \| signing out leads to the sign-in page with Username focused |
+| 005 AC-6 | browser | browser/signin.spec.js | 005 AC-6 \| another tab signing out sends this tab to the sign-in page with the session message |
+| 005 AC-6 | browser | browser/signin.spec.js | 005 AC-6 \| another tab signing in as someone else sends this tab to the sign-in page with the session message |
+| 005 AC-7 | browser | browser/signin.spec.js | 005 AC-7 \| a signed-in shopper who opens the sign-in page is sent to the storefront |
+| 005 AC-8 | browser | browser/signin.spec.js | 005 AC-8 and AC-12 \| Back, Forward and reload show the right page, and sign-in replaces its history entry |
+| 005 AC-8 | component | frontend/shop/src/App.test.tsx | 005 AC-2 AC-8 \| the header link opens the sign-in page, and Back shows the storefront |
+| 005 AC-9 | browser | browser/signin.spec.js | 005 AC-9 \| the sign-in page loads only the shop's own script and stylesheet |
+| 005 AC-9 | service | acceptance/src/test/java/reconciliation/acceptance/PagesIT.java | 005 AC-9 AC-13 the shop serves its page at /sign-in and nowhere new |
+| 005 AC-10 | browser | browser/signin.spec.js | 005 AC-10 \| the sign-in page fits a 375 px phone in English and Russian, with a focus ring on every control |
+| 005 AC-10 | browser | browser/signin.spec.js | 005 AC-10 \| at 375 px the header's sign-in link is on screen and reachable by keyboard, in English and Russian |
+| 005 AC-11 | command | browser/run-compose.mjs | npm run test:compose and mvn verify, then git diff of the 001 to 003 browser suites against the table in specs/005-sign-in-page/plan.md |
+| 005 AC-12 | browser | browser/signin.spec.js | 005 AC-2 and AC-12 \| the header link opens the sign-in page without a reload, with Username focused |
+| 005 AC-12 | browser | browser/signin.spec.js | 005 AC-5 and AC-12 \| signing out leads to the sign-in page with Username focused |
+| 005 AC-12 | browser | browser/signin.spec.js | 005 AC-8 and AC-12 \| Back, Forward and reload show the right page, and sign-in replaces its history entry |
+| 005 AC-12 | browser | browser/signin.spec.js | 005 AC-12 \| a direct visit and an ended session (401) show the sign-in page with Username focused |
+| 005 AC-13 | service | acceptance/src/test/java/reconciliation/acceptance/PagesIT.java | 005 AC-9 AC-13 the shop serves its page at /sign-in and nowhere new |
+| 005 AC-14 | browser | browser/signin.spec.js | 005 AC-14 \| an old message is gone on a later visit, and a page change starts at the top |
+| 005 AC-14 | browser | browser/signin.spec.js | 005 AC-14 \| a sign-in that fails after the visitor left leaves no message for the next visit |

@@ -52,11 +52,6 @@
       "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
     },
     {
-      "class": "reconciliation.common.Workers",
-      "method": "isRunning",
-      "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."
-    },
-    {
       "class": "reconciliation.common.Outbound",
       "method": "send",
       "reason": "Runs only on a graceful shutdown or a thread interrupt. The acceptance harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001."

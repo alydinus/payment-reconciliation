@@ -159,6 +159,8 @@ export function install(initial: Routes = {}): FakeServer {
   requests.length = 0;
   unmatched.length = 0;
   globalThis.fetch = fakeFetch;
+  // jsdom has no layout, so its scrollTo only logs an error.
+  if (typeof window !== "undefined") window.scrollTo = () => {};
   server.on(initial);
   return server;
 }
@@ -175,12 +177,13 @@ export function restore(): void {
   if (missing.length) throw new Error("fakeServer: requests with no route: " + missing.join(", "));
 }
 
-/** Unmounts what the test rendered, clears both stores and restores fetch. */
+/** Unmounts what the test rendered, clears both stores, returns to `/` and restores fetch. */
 export function resetPage(): void {
   cleanup();
   try {
     sessionStorage.clear();
     localStorage.clear();
+    window.history.replaceState(null, "", "/");
   } finally {
     restore();
   }

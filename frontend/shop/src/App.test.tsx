@@ -50,6 +50,12 @@ function renderPage(role?: string) {
   return user;
 }
 
+/** A signed-out visitor on the sign-in page. */
+function renderSignIn() {
+  window.history.replaceState(null, "", "/sign-in");
+  return renderPage();
+}
+
 const byId = (id: string) => {
   const element = document.getElementById(id);
   if (!element) throw new Error("no element #" + id);
@@ -74,7 +80,7 @@ describe("sign-in and session (UF-1, 001 AC-9)", () => {
   test("004 UF-1 | signing in sends the credentials and loads the shopper's account", async () => {
     const account = serveAccount(accountOf("alice", { balanceCents: 1250 }));
     server.on({ "POST /login": json(200, { username: "alice" }) });
-    const user = renderPage();
+    const user = renderSignIn();
     await user.type(loginForm().getByLabelText(ru.signIn.username), "alice");
     await user.type(loginForm().getByLabelText(ru.signIn.password), PASS);
     await user.click(loginForm().getByRole("button", { name: ru.signIn.submit }));
@@ -85,12 +91,12 @@ describe("sign-in and session (UF-1, 001 AC-9)", () => {
     expect(server.calls("GET /api/account")[0]?.headers["x-shop-user"]).toBe("alice");
     expect(text("identity")).toBe(ru.header.signedInAs("alice"));
     expect(sessionStorage.getItem("shop-role")).toBe("alice");
-    expect(byId("login").hidden).toBe(true);
+    expect(document.getElementById("login")).toBeNull();
   });
 
   test("004 UF-1 | a rejected sign-in shows the failure and stays signed out", async () => {
     server.on({ "POST /login": json(401, { error: "invalid_credentials" }) });
-    const user = renderPage();
+    const user = renderSignIn();
     await user.type(loginForm().getByLabelText(ru.signIn.username), "alice");
     await user.type(loginForm().getByLabelText(ru.signIn.password), WRONG_PASS);
     await user.click(loginForm().getByRole("button", { name: ru.signIn.submit }));
@@ -102,7 +108,7 @@ describe("sign-in and session (UF-1, 001 AC-9)", () => {
 
   test("004 UF-1 | a lost sign-in reply asks to try again", async () => {
     server.on({ "POST /login": lost });
-    const user = renderPage();
+    const user = renderSignIn();
     await user.type(loginForm().getByLabelText(ru.signIn.username), "alice");
     await user.type(loginForm().getByLabelText(ru.signIn.password), PASS);
     await user.click(loginForm().getByRole("button", { name: ru.signIn.submit }));
@@ -162,7 +168,7 @@ describe("sign-in and session (UF-1, 001 AC-9)", () => {
     await user.click(within(document.querySelector("header")!).getByRole("button", { name: ru.header.signOut }));
     await waitFor(() => expect(text("refresh-feedback")).toBe(ru.feedback.signOutError));
     expect(sessionStorage.getItem("shop-role")).toBe("alice");
-    expect(byId("login").hidden).toBe(true);
+    expect(document.getElementById("login")).toBeNull();
   });
 
   test("004 UF-6 | a failed refresh says it retries, and the next good poll clears the message", async () => {
@@ -175,6 +181,33 @@ describe("sign-in and session (UF-1, 001 AC-9)", () => {
     failing = false;
     await waitFor(() => expect(text("refresh-feedback")).toBe(""), { timeout: 3000 });
     expect(text("balance")).toBe(usd(0, "ru"));
+  });
+});
+
+describe("page changes (005 AC-2, AC-8)", () => {
+  const headerLink = () => document.getElementById("header-sign-in");
+
+  test("005 AC-2 AC-8 | the header link opens the sign-in page, and Back shows the storefront", async () => {
+    const user = renderPage();
+    await user.click(headerLink()!);
+    expect(window.location.pathname).toBe("/sign-in");
+    expect(document.activeElement).toBe(loginForm().getByLabelText(ru.signIn.username));
+    expect(headerLink()).toBeNull();
+    window.history.back();
+    await waitFor(() => expect(headerLink()).not.toBeNull());
+    expect(window.location.pathname).toBe("/");
+    expect(document.getElementById("login")).toBeNull();
+  });
+
+  test("005 FR-3 | a click with a modifier key is left to the browser", () => {
+    renderPage();
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true });
+    // Runs after the page's own handler, and keeps jsdom from trying to navigate.
+    let handled = true;
+    window.addEventListener("click", (event) => { handled = event.defaultPrevented; event.preventDefault(); }, { once: true });
+    headerLink()!.dispatchEvent(click);
+    expect(handled).toBe(false);
+    expect(window.location.pathname).toBe("/");
   });
 });
 

@@ -176,4 +176,4 @@ This is Node 22 with no dependencies. It has two subcommands and a test, `script
   - The real-outage `/readyz` test was dropped: terminated connections make Spring log ERROR on the failed rollback, which the clean-log rule forbids. The trigger test covers the operator's 503, and the outage paths are excluded with that reason.
   - Exclusions are method-level and grouped by reason in `docs/COVERAGE.md`. Two lines are executed but reported as missed by JaCoCo (a probe after a throwing call).
   - The floors were raised to the measured values: Java 93% lines and 88% branches, pages 98% lines.
-
+- 2026-12-24 · Merged with spec 005. The component tests sign in at `/sign-in`, the fake server returns each test to `/`, and the matrix covers spec 005. `WorkersTest` covers the interrupted loop, which CI reached only sometimes, so the Java line floor passed or failed by chance.

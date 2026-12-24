@@ -30,14 +30,15 @@ const search = () => screen.getByRole("searchbox", { name: ru.header.searchLabel
 const pill = (name: string) => within(screen.getByRole("navigation", { name: ru.store.categories })).getByRole("button", { name });
 
 describe("visitor catalog (002 AC-2, AC-3)", () => {
-  test("002 AC-2 | a visitor sees the whole catalog with prices, the featured product and the sign-in form", () => {
+  test("002 AC-2 | a visitor sees the whole catalog with prices, the featured product and a sign-in link", () => {
     renderVisitor();
     expect(count()).toBe(ru.store.count(PRODUCTS.length, null));
     expect(cards()).toEqual(PRODUCTS.map((product) => productName(product, "ru")));
     expect(screen.getByRole("heading", { level: 1, name: productName(featuredProduct(), "ru") })).toBeTruthy();
     expect(document.querySelector("#catalog .price-tag")?.textContent).toBe(usd(PRODUCTS[0]!.priceCents, "ru"));
     expect(pill(ru.store.all).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("heading", { name: ru.signIn.title })).toBeTruthy();
+    expect(screen.getByRole("link", { name: ru.signIn.submit }).getAttribute("href")).toBe("/sign-in");
+    expect(screen.queryByRole("heading", { name: ru.signIn.title })).toBeNull();
     expect(server.requests).toEqual([]);
   });
 
