@@ -30,7 +30,7 @@ Redesign both pages so the shop looks and feels like a real electronics store an
 | FR-4 | Every order from the server is shown as a product: illustration, product name and the order's real price and status, with its reference kept. Order rows never show a catalog list price. The same order ID always maps to the same product. A known seed ID maps to a fixed product. An unknown ID maps to a product chosen deterministically from the ID. |
 | FR-5 | The wallet panel holds the balance, the Add funds form and quick amount buttons that fill the amount field without submitting it. |
 | FR-6 | The account area keeps all of 001's information visible at once: top-ups, orders, payment attempts and balance history. Attempts and history name the product next to order references. Status, source and amount texts stay exactly as 001 shows them. |
-| FR-7 | Signed out, the page shows the storefront and catalog, with a note that orders and store credit appear after sign-in and a link to the sign-in page. The header shows a sign-in link. Sign-in itself is on its own page, specified by spec 005. |
+| FR-7 | Signed out, the page shows the storefront and catalog, and the header shows a sign-in link. There is no sign-in form or note on the storefront. Sign-in itself is on its own page, specified by spec 005. |
 | FR-8 | Signed in as admin, the shop page shows a back-office header (store name, identity, sign-out, no search and no wallet summary) and only the reconciliation runs, their recovered credits and rejected notifications. Neither the storefront nor product data is shown. |
 | FR-9 | The operator page is restyled as a payment provider sandbox with its own brand, distinct from the shop. It keeps the same controls and the same records. |
 
@@ -48,7 +48,7 @@ Redesign both pages so the shop looks and feels like a real electronics store an
 
 | ID | Given | When | Then | Covers |
 |---|---|---|---|---|
-| AC-1 | A signed-out visitor | They open the shop | The store header, category navigation, catalog of at least 8 products, the sign-in note with its link and the header's sign-in link are visible. There is no sign-in form, and no account data is shown. | FR-1, FR-2, FR-7 |
+| AC-1 | A signed-out visitor | They open the shop | The store header, category navigation, catalog of at least 8 products and the header's sign-in link are visible. There is no sign-in form or note, and no account data is shown. | FR-1, FR-2, FR-7 |
 | AC-2 | The catalog | The visitor types a product name fragment, then chooses a category, then a term that matches nothing | Only matching products remain each time. The last shows an empty-state message with a control that clears the filters. | FR-2 |
 | AC-3 | The catalog, signed out | The visitor toggles a product's wishlist control | Its pressed state flips and survives a reload in the same tab. The toggle triggers no request. | FR-3, NFR-5 |
 | AC-4 | Order IDs | The mapping function runs on the seed IDs and on arbitrary IDs, twice each | Seed IDs map to their fixed products. Every ID maps to the same catalog product each time. | FR-4 |
@@ -81,3 +81,4 @@ Redesign both pages so the shop looks and feels like a real electronics store an
 - 2026-12-23 · First review: the admin view drops the storefront, order rows never show catalog prices, 001 texts stay verbatim, and AC-10 and AC-11 were added.
 - 2026-12-24 · FR-7 and AC-12: the header gets a sign-in link to the panel, because the panel sits below the whole catalog and visitors could not find it.
 - 2026-12-24 · Superseded in part by spec 005: the sign-in form moved to its own page at `/sign-in`. FR-7 and AC-1 now describe the note and links, and AC-12 (the header link that scrolled to the form) is removed. Spec 005 AC-1, AC-2, AC-8 and AC-12 replace it.
+- 2026-12-24 · Spec 005: the storefront's sign-in note was removed at the owner's request. FR-7 and AC-1 changed.

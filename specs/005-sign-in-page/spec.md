@@ -29,7 +29,7 @@ Signed out, the shop page shows its sign-in form below the whole catalog. Spec 0
 | ID | Requirement |
 |---|---|
 | FR-1 | The shop has a sign-in page at `/sign-in`. It shows the store header (brand and language switcher), the existing sign-in panel (title, note, Username, Password, the submit button and its feedback) and the store footer. It shows no catalog, search, category navigation or account data. |
-| FR-2 | Signed out, the storefront at `/` shows the header, the catalog and a short note that orders and store credit appear after sign-in, with a link to the sign-in page. It contains no sign-in form. |
+| FR-2 | Signed out, the storefront at `/` shows the header and the catalog. It contains no sign-in form and no sign-in note. The header link (FR-3) is the way to the sign-in page. |
 | FR-3 | Signed out, the storefront header shows a **Sign in** / **Войти** link to `/sign-in`. It is a link, not a button. It is not shown on the sign-in page itself, nor to a signed-in user. The brand logo leads to `/`. Both links change the page without a reload, unless a modifier key or a non-primary button asks the browser to open them its own way. |
 | FR-4 | A successful sign-in leaves the sign-in page and shows `/`: the storefront with the account for a shopper, the back office for admin. Failed sign-in stays on the page with the existing messages. |
 | FR-5 | Sign-out, and every way a session ends (a 401 or 403 reply, or a different username in `/api/account`), lead to the sign-in page. Where 001 shows a message ("Your session changed. Sign in to continue."), the sign-in page shows it. |
@@ -51,7 +51,7 @@ Signed out, the shop page shows its sign-in form below the whole catalog. Spec 0
 
 | ID | Given | When | Then | Covers |
 |---|---|---|---|---|
-| AC-1 | A signed-out visitor | They open `/` | The header, categories and catalog are visible. The sign-in note links to `/sign-in`. There is no Username or Password field and no Sign in button. | FR-2, FR-3 |
+| AC-1 | A signed-out visitor | They open `/` | The header, categories and catalog are visible, and the header's Sign in link goes to `/sign-in`. There is no Username or Password field, no Sign in button and no sign-in note. | FR-2, FR-3 |
 | AC-2 | A signed-out visitor on `/` | They use the header's Sign in link | The address becomes `/sign-in`, and the sign-in form is visible with no catalog or search. The header shows no Sign in link. | FR-1, FR-3 |
 | AC-3 | A visitor on `/sign-in` | They sign in as shopper, or as admin | The address becomes `/`, and the shopper sees the storefront with their account, or admin sees the back office. | FR-4 |
 | AC-4 | A visitor on `/sign-in` | They submit a wrong password | They stay on `/sign-in` and see "Sign-in failed." | FR-4 |
@@ -92,3 +92,4 @@ Signed out, the shop page shows its sign-in form below the whole catalog. Spec 0
 - 2026-12-24 · Approved by the owner, with sign-out leading to the sign-in page.
 - 2026-12-24 · Code review 1: AC-14. A message on the sign-in page lasts until the visitor leaves for the storefront, and a page change from a link starts at the top.
 - 2026-12-24 · Built: T-01 to T-04 done, with three code review rounds and a final review.
+- 2026-12-24 · At the owner's request, the signed-out storefront has no sign-in note: FR-2 and AC-1 changed. The header link is the only way to the sign-in page from the storefront.

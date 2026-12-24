@@ -106,9 +106,8 @@ test("002 AC-1 | a signed-out visitor sees the storefront and a sign-in link", a
   await expect(page.getByLabel("Username")).toHaveCount(0);
   await expect(page.getByLabel("Password")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Sign in to see them" })).toHaveAttribute("href", "/sign-in");
-  await expect(page.locator("#header-sign-in")).toBeVisible();
-  await expect(page.getByText("Orders and store credit appear here after sign-in.")).toBeVisible();
+  await expect(page.locator("#header-sign-in")).toHaveAttribute("href", "/sign-in");
+  await expect(page.locator("#sign-in-note")).toHaveCount(0);
   await expect(page.locator("#account")).toBeHidden();
   await expect(page.locator("#wallet-chip")).toHaveCount(0);
   await expect(page.locator("#identity")).toBeEmpty();

@@ -196,13 +196,6 @@ main { padding-block: 1.25rem 3rem; }
 /* Sign-in page: the panel alone, centred. */
 .signin-page { padding-block: clamp(1.5rem, 6vw, 4rem); }
 
-/* Signed-out storefront: a pointer to the sign-in page where the account appears after sign-in. */
-.signin-note {
-  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem;
-  padding: 1rem clamp(1rem, 3vw, 1.5rem); border-top: 4px solid var(--brand); background: var(--surface);
-}
-.signin-note a { font-weight: 650; }
-
 /* Panels */
 .panel { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .panel + .panel, .account-grid + .panel { margin-top: 1.25rem; }

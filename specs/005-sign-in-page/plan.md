@@ -95,4 +95,5 @@ Spec 004 (PR #4) has component tests for the shop's sign-in that render the app 
   - A sign-in reply that arrives after the visitor left `/sign-in` sets no message.
   - The sign-in title is the page's `h1`.
   - Known: a reload on `/sign-in` with a role left in the tab but an expired cookie shows the storefront briefly before the 401 leads back to `/sign-in`.
+- 2026-12-24 · The sign-in note is removed at the owner's request: `SignInNote`, `signIn.noteLink` and `.signin-note` are deleted. The AC-2 and AC-14 tests use the header link, and AC-14 reaches it with a scripted click while the page is scrolled down.
 

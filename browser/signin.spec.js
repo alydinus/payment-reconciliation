@@ -49,7 +49,7 @@ async function expectSignInView(page) {
   await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(1);
 }
 
-/** The signed-out storefront: catalog, header link and note, but no form. */
+/** The signed-out storefront: catalog and header link, but no form. */
 async function expectSignedOutStorefront(page) {
   await expect.poll(() => path(page)).toBe("/");
   await expect(page.locator("li.product").first()).toBeVisible();
@@ -84,10 +84,9 @@ test("005 AC-1 | a signed-out visitor sees the storefront with a sign-in link an
   await expect(page.getByRole("navigation", { name: "Categories" })).toBeVisible();
   expect(await page.locator("li.product").count()).toBeGreaterThanOrEqual(8);
 
-  await expect(page.getByText("Orders and store credit appear here after sign-in.")).toBeVisible();
-  const note = page.getByRole("link", { name: "Sign in to see them" });
-  await expect(note).toBeVisible();
-  await expect(note).toHaveAttribute("href", "/sign-in");
+  // The header link is the only way to sign in from here: no note, no form.
+  await expect(page.locator("#sign-in-note")).toHaveCount(0);
+  await expect(page.getByText("Orders and store credit appear here after sign-in.")).toHaveCount(0);
   await expect(headerLink(page)).toHaveAttribute("href", "/sign-in");
   await expect(headerLink(page)).toHaveAttribute("id", "header-sign-in");
 
@@ -97,7 +96,7 @@ test("005 AC-1 | a signed-out visitor sees the storefront with a sign-in link an
   await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(0);
 });
 
-test("005 AC-2 and AC-12 | the header link and the note open the sign-in page without a reload, with Username focused", async ({ page, context }) => {
+test("005 AC-2 and AC-12 | the header link opens the sign-in page without a reload, with Username focused", async ({ page, context }) => {
   await page.goto("/");
   await markDocument(page);
   await headerLink(page).click();
@@ -113,13 +112,6 @@ test("005 AC-2 and AC-12 | the header link and the note open the sign-in page wi
   // From the keyboard: Enter on the header link.
   await headerLink(page).focus();
   await page.keyboard.press("Enter");
-  await expectSignInView(page);
-  await expect(page.getByLabel("Username")).toBeFocused();
-  expect(await sameDocument(page)).toBe(true);
-
-  // The note's link does the same.
-  await page.locator(".site-header .brand").click();
-  await page.getByRole("link", { name: "Sign in to see them" }).click();
   await expectSignInView(page);
   await expect(page.getByLabel("Username")).toBeFocused();
   expect(await sameDocument(page)).toBe(true);
@@ -183,11 +175,12 @@ test("005 AC-14 | an old message is gone on a later visit, and a page change sta
   await page.locator(".site-header .brand").click();
   await expect.poll(() => path(page)).toBe("/");
 
-  // At the default 1280x720 the note sits below the catalog, so reaching it scrolls the page.
-  await page.locator("#sign-in-note").scrollIntoViewIfNeeded();
-  const noteAt = await page.evaluate(() => window.scrollY);
-  expect(noteAt).toBeGreaterThan(0);
-  await page.locator("#sign-in-note").getByRole("link").click();
+  // Scrolled down the catalog, then the header link, clicked by script so Playwright does not scroll
+  // up to it first: the sign-in page must still start at its top.
+  await page.evaluate(() => window.scrollTo(0, 1000));
+  const scrolledTo = await page.evaluate(() => window.scrollY);
+  expect(scrolledTo).toBeGreaterThan(0);
+  await page.locator("#header-sign-in").evaluate((link) => link.click());
   await expect.poll(() => path(page)).toBe("/sign-in");
   await expect(page.locator("#login-feedback")).toBeEmpty();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -195,7 +188,7 @@ test("005 AC-14 | an old message is gone on a later visit, and a page change sta
   // Back returns to the storefront where the visitor left it.
   await page.goBack();
   await expect.poll(() => path(page)).toBe("/");
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(noteAt);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolledTo);
 });
 
 test("005 AC-14 | a sign-in that fails after the visitor left leaves no message for the next visit", async ({ page }) => {
@@ -367,10 +360,8 @@ test("005 AC-10 | the sign-in page fits a 375 px phone in English and Russian, w
   await expectNoPageOverflow(page);
   await expectFocusOnEveryControl();
 
-  // The storefront's note and link are translated too.
+  // The storefront's header link is translated too.
   await page.locator(".site-header .brand").click();
-  const note = page.getByRole("link", { name: "Войдите, чтобы увидеть их" });
-  await expect(note).toHaveAttribute("href", "/sign-in");
   await expect(page.locator("#header-sign-in")).toHaveText("Войти");
 });
 

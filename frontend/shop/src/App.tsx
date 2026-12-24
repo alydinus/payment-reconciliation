@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { AccountView } from "./AccountView";
 import { send, type Account, type Reply, type Request, type RunList } from "./api";
 import { Feedback, useSay } from "./components";
-import { SignInNote, SignInPanel, SiteFooter, SiteHeader } from "./Layout";
+import { SignInPanel, SiteFooter, SiteHeader } from "./Layout";
 import { currentPath, go, usePath } from "./route";
 import { RunsView } from "./RunsView";
 import { Storefront } from "./Storefront";
@@ -169,7 +169,6 @@ export function App() {
             onClear={clearFilters} />
         )}
         {signInPage && <SignInPanel busy={busy} feedback={loginFeedback} onSubmit={signIn} />}
-        {!role && !signInPage && <SignInNote />}
         {/* The key drops one identity's feedback and pending clicks before another one is shown. */}
         <div id="account" hidden={!role || admin}>
           <AccountView key={role} user={role ?? ""} account={account} latest={latestAccount} request={request} refresh={refresh} />

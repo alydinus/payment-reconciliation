@@ -136,17 +136,6 @@ export function SignInPanel({ busy, feedback, onSubmit }: SignInProps) {
   );
 }
 
-/** The signed-out storefront's pointer to the sign-in page, where the panel used to be. */
-export function SignInNote() {
-  const { t } = useLang();
-  return (
-    <section id="sign-in-note" className="signin-note">
-      <p>{t.signIn.intro}</p>
-      <a href="/sign-in" onClick={followLink("/sign-in")}>{t.signIn.noteLink}</a>
-    </section>
-  );
-}
-
 export function SiteFooter({ admin }: { admin: boolean }) {
   const { t } = useLang();
   return (
