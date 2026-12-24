@@ -37,11 +37,29 @@ class WorkersTest {
     @Test
     @DisplayName("an interrupted stop gives up waiting and keeps the interrupt")
     void stopCanBeInterrupted() {
-        Workers workers = new Workers(List.of(() -> Thread.sleep(60_000)));
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean ended = new AtomicBoolean();
+        // Ignores the interrupt, so stop has to wait for it.
+        Workers workers = new Workers(List.of(() -> {
+            while (release.getCount() > 0) {
+                try {
+                    release.await();
+                } catch (InterruptedException e) {
+                    // Keep going until the test releases the loop.
+                }
+            }
+            ended.set(true);
+        }));
         workers.start();
-        Thread.currentThread().interrupt();
-        workers.stop();
-        assertTrue(Thread.interrupted(), "the interrupt was lost");
-        assertFalse(workers.isRunning());
+        try {
+            Thread.currentThread().interrupt();
+            workers.stop();
+            assertTrue(Thread.interrupted(), "the interrupt was lost");
+            assertFalse(ended.get(), "the loop ended before stop returned");
+            assertFalse(workers.isRunning());
+        } finally {
+            Thread.interrupted();
+            release.countDown();
+        }
     }
 }
