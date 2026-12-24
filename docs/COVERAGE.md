@@ -35,10 +35,10 @@ CI runs all of this and fails when a floor is not met, when an uncovered line is
 
 | | Before spec 004 | Now | Floor |
 |---|---:|---:|---:|
-| Java lines | not measured (at least 86.4%, then exactly 87.4%) | 93.06% (1019 of 1095) | 93% |
+| Java lines | not measured (at least 86.4%, then exactly 87.4%) | 93.52% (1024 of 1095) | 93% |
 | Java branches | not measured (at least 76.9%, then exactly 79.2%) | 89.26% (432 of 484) | 88% |
 | Page lines, all sources | 24.8% | 98.43% (504 of 512) | 98% |
-| Java tests | 81 | 202 | |
+| Java tests | 81 | 204 | |
 | Page unit and component tests | 122 | 299 | |
 
 Floors are the measured values rounded down. They only move up: raise `coverage-floor.json` when coverage rises.
@@ -62,7 +62,7 @@ Run times on a shared desktop vary by more than the agent's cost: the instrument
 
 | Reason | Where |
 |---|---|
-| **Graceful shutdown or thread interrupt.** The harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001. | `Reconciler.stop`, `isRunning`, the stopping branch of `reconcile`; `Scan.run` and `remaining` (interrupt); `Registrations.run` and `register` (interrupt); `Pools.close`; `Workers.stop` (interrupt); `AutoConfirmation.run`; `Delivery.run`; `Outbound.send` (interrupt); `Database.close` |
+| **Graceful shutdown or thread interrupt.** The harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001. | `Reconciler.stop`, `isRunning`, the stopping branch of `reconcile`; `Scan.run` and `remaining` (interrupt); `Registrations.run` and `register` (interrupt); `Pools.close`; `AutoConfirmation.run`; `Delivery.run`; `Database.close` |
 | **A failure while a service starts.** The process exits, so the scenario that launched it fails instead of observing the branch. | `Pools.open`, `OperatorApplication.database`, `Database.applySchema` |
 | **Unreachable on a supported JDK or container.** HMAC-SHA256 is mandatory; reading an open request's body does not fail. | `Signatures.digest`, `Json.body` |
 | **A real outage at a point no fault injection reaches.** A dropped connection during lock, unlock or session work. A real outage makes Spring log ERROR on the failed rollback, which the scenarios' clean-log rule forbids (see `ContractsIT`, operator storage). The trigger-based storage tests cover the reply contract. | `Reconciler.begin` (stopping, session and lock failures), `activeRunId`, `release`, `beginScheduled` (unexpected failure); `Registrations.retryNext`; `PaymentController.health` and `Payments.isAvailable` (503 health); `Database.openSession`, `Database.Session.release` |

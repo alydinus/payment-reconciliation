@@ -68,7 +68,7 @@ Each of these changes, and nothing else in the three suites:
 | 003 NFR-1 i18n (663–665) | The view opens `/sign-in` for the "Sign in" button. |
 
 The operator-page checks (flows 397–399, storefront 235–244 and 387–390, and i18n 46–48, 224–229, 562–563, 632–645 and 666–668) are unchanged: the operator keeps its own sign-in.
-Spec 004 (PR #4) has component tests for the shop's sign-in that render the app at `/`. Whichever of the two PRs merges second gives those tests the same `/sign-in` step.
+Spec 004 (PR #4) has component tests for the shop's sign-in that render the app at `/`. They merged second, so those tests now open `/sign-in` first. Their assertions follow FR-2: signed in, `#login` is absent instead of hidden, and the 002 AC-2 component test expects the Sign in link and no form on `/`.
 
 ## Trade-offs
 

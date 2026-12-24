@@ -95,8 +95,8 @@ T-01's exact report produces the uncovered list. The candidates from the lower-b
 **Exclusions.** These are expected, and each is confirmed against the report:
 
 - `GeneralSecurityException` when HMAC-SHA256 is unavailable, and `IOException` from reading packaged resources: unreachable on a supported JDK.
-- `Reconciler.stop` and the shutdown branches of `AutoConfirmation`, `Registrations` and `Workers`: they run only on a graceful shutdown. The harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001.
-- `InterruptedException` handlers.
+- `Reconciler.stop` and the shutdown branches of `AutoConfirmation` and `Registrations`: they run only on a graceful shutdown. The harness ends services with a forced kill by design (001 plan), and Windows has no graceful signal. Graceful shutdown is not a requirement of 001.
+- `InterruptedException` handlers, except in `Workers` and `Outbound`, which `WorkersTest` and `OutboundTest` cover.
 - `Pools` partial-construction cleanup.
 
 The list goes to `docs/COVERAGE.md` as a table and to a machine-readable `coverage-exclusions.json`, keyed by class and method, with an optional source-text marker rather than line numbers that move with edits. Partly covered branches are listed the same way.
@@ -176,4 +176,4 @@ This is Node 22 with no dependencies. It has two subcommands and a test, `script
   - The real-outage `/readyz` test was dropped: terminated connections make Spring log ERROR on the failed rollback, which the clean-log rule forbids. The trigger test covers the operator's 503, and the outage paths are excluded with that reason.
   - Exclusions are method-level and grouped by reason in `docs/COVERAGE.md`. Two lines are executed but reported as missed by JaCoCo (a probe after a throwing call).
   - The floors were raised to the measured values: Java 93% lines and 88% branches, pages 98% lines.
-- 2026-12-24 · Merged with spec 005. The component tests sign in at `/sign-in`, the fake server returns each test to `/`, and the matrix covers spec 005. `WorkersTest` covers the interrupted loop, which CI reached only sometimes, so the Java line floor passed or failed by chance.
+- 2026-12-24 · Merged with spec 005. The component tests sign in at `/sign-in`, the fake server returns each test to `/`, and the matrix covers spec 005. `WorkersTest` and `OutboundTest` cover interrupts, which CI reached only sometimes, so the Java line floor passed or failed by chance.

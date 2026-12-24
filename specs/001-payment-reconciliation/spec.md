@@ -56,6 +56,7 @@ Deliver a reproducible end-to-end demonstration within the assignment’s 8–16
 | AC-13 | A clean checkout and handover bundle | Another engineer follows the instructions | They reproduce normal, missed, late and concurrent cases, locate diagnostic evidence and match exported files to agents, including failed attempts. | FR-7, FR-8, NFR-4 |
 | AC-14 | A confirmed or failed payment | Stale pending or contradictory terminal information arrives | The terminal state remains intact, contradictory outcomes are flagged and the balance stays correct. | FR-2, FR-3, NFR-1 |
 | AC-15 | 500 operator records, a missed confirmation on the last page and repeated registration failures for other payments | The operator listing stays healthy during automatic reconciliation | The last-page payment is credited within 60 seconds and unfinished registrations remain retryable. | FR-3, NFR-2 |
+| AC-16 | A payment that the operator stored while the shop still awaits the registration reply | Reconciliation reads it | For the first 10 seconds after the top-up started, the run reports no discrepancy for it. After that the run reports registration_pending. Once the registration finishes, the next run credits a confirmed payment. | FR-3, FR-4 |
 
 ## Assumptions and open questions
 
@@ -66,4 +67,5 @@ Deliver a reproducible end-to-end demonstration within the assignment’s 8–16
 
 ## Change log
 
+- 2026-12-24 · Added AC-16. A run reported a payment as a discrepancy while its registration was still under way.
 - 2026-12-21 · Recorded approval of the proposed assumptions. No scope changes.

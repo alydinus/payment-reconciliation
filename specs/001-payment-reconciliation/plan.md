@@ -87,6 +87,7 @@ Use isolated fixtures, real PostgreSQL and both HTTP services for all integratio
 | AC-12 | Interrupt after operator creation before binding, before credit commit and after commit before acknowledgement. Restart, retry and verify unique records, correct run linkage and key conflict handling. |
 | AC-13 | Rehearse the README on clean volumes. Review sample output, failure diagnosis and the session manifest against the assignment. |
 | AC-15 | Keep 20 unrelated registrations timing out during a 500-record scan. Time last-page recovery and inspect queued retries. Separately force a scan deadline and verify resumption followed by a fresh pass. |
+| AC-16 | Lose the registration reply, reconcile while the top-up is young and again once it is overdue, then let the registration finish and reconcile. |
 
 ## Handover and limits
 

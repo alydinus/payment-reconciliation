@@ -177,7 +177,7 @@ class RulesIT {
     }
 
     @Test
-    @DisplayName("FR-3 FR-4 a scan reports an unfinished registration only once it is overdue")
+    @DisplayName("FR-3 FR-4 AC-16 a scan reports an unfinished registration only once it is overdue")
     void registrationInProgress() {
         try (Fixture f = new Fixture()) {
             f.manualMode();
@@ -188,7 +188,7 @@ class RulesIT {
             });
             TopUp row = f.topUp(700, uuid(), 202);
             f.decide(row.id(), "confirmed", "withheld");
-            // Keep the row young, so that a slow machine cannot make it overdue early.
+            // Move the start time far from the 10-second limit, so that a slow machine cannot cross it.
             f.shopDatabase.sql().sql("UPDATE top_ups SET created_at=now()+interval '1 minute'").update();
             Run young = f.run();
             assertEquals("completed", young.status());
@@ -201,6 +201,13 @@ class RulesIT {
             assertEquals("registration_pending", overdue.discrepancies().getFirst().reason());
             assertEquals(row.id(), overdue.discrepancies().getFirst().shopRef());
             f.requireBalance(0);
+
+            f.proxy.restore();
+            f.shopDatabase.sql().sql("UPDATE top_ups SET next_attempt_at=now()").update();
+            Wait.until(Duration.ofSeconds(15), "the registration to retry",
+                    () -> f.shopDatabase.count("SELECT count(*) FROM top_ups WHERE operator_id IS NOT NULL") == 1);
+            assertEquals(1, f.run().recovered().size());
+            f.requireBalance(700);
         }
     }
 
