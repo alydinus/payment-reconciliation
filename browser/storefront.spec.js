@@ -402,6 +402,8 @@ test("002 AC-11 | focus is visible, art is hidden from assistive technology and 
 });
 
 test("002 AC-12 | the header's sign-in link takes a visitor to the sign-in form", async ({ page, browser }) => {
+  // At this size the catalog keeps the form below the fold, so the link has to scroll.
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   const link = page.locator(".site-header").getByRole("link", { name: "Sign in" });
   await expect(link).toBeVisible();
@@ -421,6 +423,8 @@ test("002 AC-12 | the header's sign-in link takes a visitor to the sign-in form"
 
   await signIn(page, "shopper");
   await expect(page.locator("#header-sign-in")).toHaveCount(0);
+  await page.locator("#sign-out").click();
+  await expect(link).toBeVisible();
   const admin = await browser.newPage();
   try {
     await signIn(admin, "admin");
