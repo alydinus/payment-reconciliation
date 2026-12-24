@@ -28,6 +28,17 @@ class PagesIT {
         }
     }
 
+    @Test
+    @DisplayName("005 AC-9 AC-13 the shop serves its page at /sign-in and nowhere new")
+    void signInPage() {
+        try (Fixture f = new Fixture()) {
+            requirePage(f.shopUrl, "/sign-in");
+            requirePage(f.shopUrl, "/sign-in?next=x");
+            f.shopper.get(f.shopUrl + "/sign-in/").expect(404);
+            f.shopper.get(f.shopUrl + "/other").expect(404);
+        }
+    }
+
     private static void requirePage(String service, String path) {
         Client client = new Client();
         String page = client.get(service + path).expect(200).text();
